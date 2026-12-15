@@ -4,24 +4,33 @@ import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
 import { buttonVariants } from "@/components/ui/button"
 import { SITE_URL } from "@/lib/site"
+import { buildPageMetadata, getSeoPage } from "@/lib/seo/pages"
 import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = {
-  title: "Tentang LolosCV",
-  description:
-    "LolosCV dikembangkan PSHT untuk membantu orang membuat CV ATS-friendly gratis Rp 0, tanpa akun, tanpa watermark.",
-}
+export const metadata: Metadata = buildPageMetadata("/tentang")
 
-const breadcrumbJsonLd = {
+const PAGE = getSeoPage("/tentang")
+const PAGE_URL = `${SITE_URL}/tentang`
+
+const structuredData = {
   "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+  "@graph": [
     {
-      "@type": "ListItem",
-      position: 2,
-      name: "Tentang LolosCV",
-      item: `${SITE_URL}/tentang`,
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Tentang LolosCV", item: PAGE_URL },
+      ],
+    },
+    {
+      "@type": "AboutPage",
+      "@id": `${PAGE_URL}#webpage`,
+      url: PAGE_URL,
+      name: PAGE.title,
+      description: PAGE.description,
+      inLanguage: "id-ID",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      about: { "@id": `${SITE_URL}/#organization` },
     },
   ],
 }
@@ -31,11 +40,11 @@ export default function TentangPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <Navbar />
       <main id="main">
-        <article className="mx-auto max-w-3xl px-4 py-16 md:py-20">
+        <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
           <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
             <Link href="/" className="hover:text-foreground">
               Beranda
@@ -93,9 +102,9 @@ export default function TentangPage() {
             <div className="space-y-4 leading-relaxed text-muted-foreground">
               <p>
                 LolosCV dibiayai sendiri oleh pengembangnya. Kalau kamu merasa terbantu dan ingin
-                mendukung, ada donasi via Saweria yang sepenuhnya opsional. Donasi 100% untuk
-                pengembangan dan biaya jalan layanan ini, dan nama donatur tampil di leaderboard
-                sebagai ucapan terima kasih.
+                mendukung, ada donasi via Saweria atau QRIS yang sepenuhnya opsional. Donasi 100%
+                untuk pengembangan dan biaya jalan layanan ini, dan nama donatur tampil di
+                leaderboard sebagai ucapan terima kasih.
               </p>
               <p>
                 Yang perlu digarisbawahi: memberi donasi atau tidak, fitur yang kamu dapatkan sama
@@ -136,9 +145,34 @@ export default function TentangPage() {
             </div>
           </section>
 
-          {/* TODO(owner): tambahkan section #kontak dengan email/sosial asli
-              sebelum publikasi. Untuk sementara seluruh section disembunyikan
-              agar placeholder tidak tampil di website. */}
+          <section id="kontak" className="mt-12 scroll-mt-24">
+            <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">Kontak dan masukan</h2>
+            <div className="space-y-4 leading-relaxed text-muted-foreground">
+              <p>
+                LolosCV dikelola secara independen oleh tim PogungSoftwareHouseTeam (PSHT). Saat ini
+                kami belum membuka alamat email dukungan publik; bagian ini akan diperbarui segera
+                setelah kanal kontak resmi dibuka.
+              </p>
+              <p>
+                Untuk kendala penggunaan umum seperti cara pindah perangkat, unduh PDF, atau privasi
+                data, silakan cek jawaban lengkap di halaman{" "}
+                <Link href="/faq" className="font-medium text-primary hover:underline">
+                  FAQ LolosCV
+                </Link>
+                . Bila ingin mengirim catatan singkat atau masukan kepada pengembang, kamu juga bisa
+                menuliskannya lewat halaman dukungan{" "}
+                <a
+                  href="https://saweria.co/pogungsoftwarehouse"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-medium text-primary hover:underline"
+                >
+                  Saweria PogungSoftwareHouseTeam
+                </a>
+                .
+              </p>
+            </div>
+          </section>
         </article>
 
         <section className="border-t border-border bg-primary/5">
@@ -147,12 +181,19 @@ export default function TentangPage() {
               Sekalian dicoba?
             </h2>
             <p className="mx-auto mb-6 max-w-xl leading-relaxed text-muted-foreground">
-              Gratis Rp 0, tanpa akun, unduh PDF tanpa watermark. Kalau terbantu, kamu sudah tahu
-              di mana harus traktir kopinya.
+              Gratis Rp 0, tanpa akun, unduh PDF tanpa watermark. Mulai langsung di browser perangkatmu.
             </p>
-            <Link href="/#builder" className={cn(buttonVariants({ size: "lg" }))}>
-              Mulai buat CV sekarang
-            </Link>
+            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+              <Link href="/#builder" className={cn(buttonVariants({ size: "lg" }))}>
+                Mulai buat CV sekarang
+              </Link>
+              <Link
+                href="/contoh-cv-ats"
+                className={cn(buttonVariants({ variant: "outline", size: "lg" }))}
+              >
+                Lihat contoh CV siap salin
+              </Link>
+            </div>
           </div>
         </section>
       </main>

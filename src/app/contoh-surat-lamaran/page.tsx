@@ -4,27 +4,17 @@ import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
 import { buttonVariants } from "@/components/ui/button"
 import { SITE_URL } from "@/lib/site"
+import { buildPageMetadata, getSeoPage } from "@/lib/seo/pages"
 import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = {
-  title: "Contoh Surat Lamaran Kerja - Format Indonesia, Siap Copy",
-  description:
-    "Struktur dan 2 contoh surat lamaran kerja format Indonesia yang bisa langsung dicopy, plus cara membuatnya otomatis dari CV.",
-}
+export const metadata: Metadata = buildPageMetadata("/contoh-surat-lamaran", {
+  ogType: "article",
+  publishedTime: "2026-11-04",
+  modifiedTime: "2026-12-15",
+})
 
-const breadcrumbJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
-    {
-      "@type": "ListItem",
-      position: 2,
-      name: "Contoh Surat Lamaran",
-      item: `${SITE_URL}/contoh-surat-lamaran`,
-    },
-  ],
-}
+const PAGE = getSeoPage("/contoh-surat-lamaran")
+const PAGE_URL = `${SITE_URL}/contoh-surat-lamaran`
 
 const preClass =
   "mt-6 whitespace-pre-wrap rounded-xl border border-border bg-muted/40 p-4 sm:p-6 font-mono text-[12.5px] sm:text-[13.5px] leading-relaxed text-foreground/90"
@@ -71,6 +61,46 @@ const struktur = [
   },
 ]
 
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Contoh Surat Lamaran", item: PAGE_URL },
+      ],
+    },
+    {
+      "@type": "Article",
+      "@id": `${PAGE_URL}#article`,
+      headline: PAGE.title,
+      description: PAGE.description,
+      inLanguage: "id-ID",
+      datePublished: "2026-11-04",
+      dateModified: PAGE.lastmod,
+      image: `${PAGE_URL}/opengraph-image`,
+      author: { "@id": `${SITE_URL}/#organization` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      mainEntityOfPage: PAGE_URL,
+    },
+    {
+      "@type": "HowTo",
+      "@id": `${PAGE_URL}#howto`,
+      name: "Cara Menyusun Surat Lamaran Kerja Format Indonesia",
+      description:
+        "Urutan 6 bagian standar surat lamaran kerja Indonesia dari kepala surat sampai salam penutup.",
+      inLanguage: "id-ID",
+      step: struktur.map((item, index) => ({
+        "@type": "HowToStep",
+        position: index + 1,
+        name: item.name,
+        text: item.desc,
+      })),
+    },
+  ],
+}
+
 const tips = [
   "Sesuaikan setiap lamaran dengan lowongannya. Posisi, nama perusahaan, dan pencapaian yang disorot harus cocok dengan yang ditulis di iklan lowongan, bukan satu template untuk semua perusahaan.",
   "Sebut sumber lowongan di paragraf pembuka. HRD menangani banyak kanal sekaligus dan kalimat ini membantu mereka mencocokkan lamaranmu dengan cepat.",
@@ -84,11 +114,11 @@ export default function ContohSuratLamaranPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <Navbar />
       <main id="main">
-        <article className="mx-auto max-w-3xl px-4 py-16 md:py-20">
+        <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
           <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
             <Link href="/" className="hover:text-foreground">
               Beranda
@@ -100,14 +130,14 @@ export default function ContohSuratLamaranPage() {
           </nav>
 
           <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
-            Gratis, siap copy
+            Gratis, siap salin
           </span>
           <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
             Contoh Surat Lamaran Kerja Format Indonesia
           </h1>
           <p className="text-lg leading-relaxed text-muted-foreground">
             Struktur standar surat lamaran kerja Indonesia plus dua contoh lengkap yang bisa langsung
-            dicopy: satu untuk fresh graduate dan satu untuk yang sudah berpengalaman. Ganti bagian
+            disalin: satu untuk fresh graduate dan satu untuk yang sudah berpengalaman. Ganti bagian
             dalam kurung siku dengan datamu, sesuaikan angkanya dengan pengalaman aslimu, dan suratmu
             siap dikirim.
           </p>
@@ -274,7 +304,7 @@ Nama Anda`}
             </ol>
             <div className="mt-6 rounded-xl border border-border bg-card p-4 text-sm leading-relaxed text-muted-foreground">
               Catatan jujur: angka di kedua contoh di atas adalah ilustrasi format, bukan data orang
-              sungguhan. Jangan copy angkanya begitu saja. HRD lebih percaya bullet dengan angka
+              sungguhan. Jangan salin angkanya begitu saja. HRD lebih percaya bullet dengan angka
               moderat yang asli daripada angka besar yang tidak bisa dijelaskan saat wawancara.
             </div>
           </section>
@@ -298,7 +328,7 @@ Nama Anda`}
             </h2>
             <p className="mx-auto mb-6 max-w-xl leading-relaxed text-muted-foreground">
               Isi CV sekali di builder, dapat draf surat lamaran yang tersusun otomatis. Gratis,
-              tanpa akun, dan kirimannya bisa disimpan sebagai PDF.
+              tanpa akun, dan hasilnya bisa disimpan sebagai PDF.
             </p>
             <div className="flex flex-col justify-center gap-3 sm:flex-row">
               <Link href="/#surat-lamaran" className={cn(buttonVariants({ size: "lg" }))}>
@@ -312,9 +342,17 @@ Nama Anda`}
               </Link>
             </div>
             <p className="mt-5 text-sm text-muted-foreground">
-              Surat lamaran butuh pendamping CV yang rapi. Contohnya ada di halaman{" "}
-              <Link href="/contoh-cv-ats" className="font-medium text-primary hover:underline">
-                Contoh CV ATS per profesi
+              Lengkapi lamaranmu dengan{" "}
+              <Link href="/template-cv-ats" className="font-medium text-primary hover:underline">
+                4 template CV ATS-friendly
+              </Link>
+              , pelajari{" "}
+              <Link href="/cv-ats-friendly" className="font-medium text-primary hover:underline">
+                panduan CV ATS-friendly
+              </Link>
+              , atau buka{" "}
+              <Link href="/" className="font-medium text-primary hover:underline">
+                pembuat CV ATS LolosCV
               </Link>
               .
             </p>

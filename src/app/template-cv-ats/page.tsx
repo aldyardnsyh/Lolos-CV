@@ -5,30 +5,17 @@ import { Footer } from "@/components/layout/footer"
 import { buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { SITE_URL } from "@/lib/site"
+import { buildPageMetadata, getSeoPage } from "@/lib/seo/pages"
 import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = {
-  title: "Template CV ATS-Friendly Gratis - 4 Pilihan Siap Pakai",
-  description:
-    "4 template CV ATS-friendly LolosCV: ATS Classic, ATS + Foto, Creative, dan Modern Minimal. Lihat kapan masing-masing paling cocok dipakai.",
-}
+export const metadata: Metadata = buildPageMetadata("/template-cv-ats")
 
-const breadcrumbJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
-    {
-      "@type": "ListItem",
-      position: 2,
-      name: "Template CV ATS",
-      item: `${SITE_URL}/template-cv-ats`,
-    },
-  ],
-}
+const PAGE = getSeoPage("/template-cv-ats")
+const PAGE_URL = `${SITE_URL}/template-cv-ats`
 
 const templates = [
   {
+    slug: "ats-classic",
     name: "ATS Classic",
     desc: "Satu kolom hitam putih bersih dengan gaya korporat klasik. Template default LolosCV.",
     kapan:
@@ -42,6 +29,7 @@ const templates = [
       "Kalau lowongan tidak menyebut permintaan khusus apa pun, gunakan template ini. Untuk BUMN dan bank, tetap pakai ATS Classic walau bidangmu kreatif.",
   },
   {
+    slug: "ats-foto",
     name: "ATS + Foto",
     desc: "Satu kolom ramah ATS dengan slot pas foto 2x3 di pojok kiri atas.",
     kapan:
@@ -55,6 +43,7 @@ const templates = [
       "Gunakan foto formal berlatar polos dengan pakaian sopan. Kalau lowongan tidak minta foto, ATS Classic saja sudah cukup.",
   },
   {
+    slug: "creative",
     name: "Creative",
     desc: "Blok warna, tag skill, dan tampilan berani untuk dunia kreatif.",
     kapan:
@@ -68,12 +57,13 @@ const templates = [
       "Jangan pakai untuk korporasi besar dan BUMN yang hampir selalu memakai ATS ketat, kembali ke ATS Classic untuk mereka. Tetap kirim portofolio atau link karya terpisah bila diminta.",
   },
   {
+    slug: "modern-minimal",
     name: "Modern Minimal",
-    desc: "Gaya timeline yang bersih dengan tipografi modern.",
+    desc: "Gaya linimasa yang bersih dengan tipografi modern.",
     kapan:
       "Startup dan perusahaan teknologi yang budayanya modern tapi tetap memakai ATS atau portal pelamar untuk saringan awal.",
     kelebihan: [
-      "Tampilan timeline membuat progres karier mudah diikuti dari atas ke bawah.",
+      "Tampilan linimasa membuat progres karier mudah diikuti dari atas ke bawah.",
       "Terasa modern tanpa mengorbankan struktur teks satu kolom.",
       "Cocok dipadukan dengan kata kunci teknologi yang kamu angkat dari lowongan.",
     ],
@@ -81,6 +71,42 @@ const templates = [
       "Tetap satu kolom sehingga aman dibaca mesin. Tapi untuk BUMN dan institusi formal, ATS Classic tetap pilihan yang lebih pas.",
   },
 ]
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Template CV ATS", item: PAGE_URL },
+      ],
+    },
+    {
+      "@type": "CollectionPage",
+      "@id": `${PAGE_URL}#webpage`,
+      url: PAGE_URL,
+      name: PAGE.title,
+      description: PAGE.description,
+      inLanguage: "id-ID",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      mainEntity: { "@id": `${PAGE_URL}#list` },
+    },
+    {
+      "@type": "ItemList",
+      "@id": `${PAGE_URL}#list`,
+      name: "4 Template CV ATS-Friendly Gratis LolosCV",
+      numberOfItems: templates.length,
+      itemListElement: templates.map((t, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: t.name,
+        description: t.desc,
+        url: `${PAGE_URL}#${t.slug}`,
+      })),
+    },
+  ],
+}
 
 const quickPick = [
   { situasi: "Lamar ke BUMN, bank, atau korporat besar", pilih: "ATS Classic" },
@@ -94,11 +120,11 @@ export default function TemplateCvAtsPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <Navbar />
       <main id="main">
-        <article className="mx-auto max-w-3xl px-4 py-16 md:py-20">
+        <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
           <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
             <Link href="/" className="hover:text-foreground">
               Beranda
@@ -148,7 +174,7 @@ export default function TemplateCvAtsPage() {
           </h2>
           <div className="mt-6 space-y-6">
             {templates.map((t) => (
-              <Card key={t.name}>
+              <Card key={t.name} id={t.slug} className="scroll-mt-24">
                 <CardHeader>
                   <CardTitle className="font-display text-xl">{t.name}</CardTitle>
                   <CardDescription>{t.desc}</CardDescription>
@@ -261,9 +287,13 @@ export default function TemplateCvAtsPage() {
               <Link href="/cv-ats-friendly" className="font-medium text-primary hover:underline">
                 panduan CV ATS-friendly
               </Link>
-              , atau kembali ke{" "}
+              , siapkan{" "}
+              <Link href="/contoh-surat-lamaran" className="font-medium text-primary hover:underline">
+                contoh surat lamaran kerja
+              </Link>
+              , atau buka{" "}
               <Link href="/" className="font-medium text-primary hover:underline">
-                halaman depan
+                pembuat CV ATS LolosCV
               </Link>
               .
             </p>

@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import { Check, Sparkles, Heart, Trophy, Copy, CheckCircle2, ExternalLink } from "lucide-react"
+import { Check, Heart, Trophy } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { DonationCard } from "@/components/features/donation-card"
@@ -45,7 +45,9 @@ export function Pricing() {
     }
   }, [])
 
-  useEffect(() => { loadDonors() }, [loadDonors])
+  useEffect(() => {
+    loadDonors()
+  }, [loadDonors])
 
   return (
     <section id="pricing" className="py-24 relative">
@@ -60,7 +62,7 @@ export function Pricing() {
             untuk Semua
           </h2>
           <p className="text-muted-foreground text-lg">
-            Platform gratis. Semua fitur bisa dipakai tanpa biaya.
+            Semua fitur utama gratis Rp 0 tanpa langganan, tanpa masa percobaan, dan tanpa watermark.
           </p>
         </div>
 
@@ -71,8 +73,8 @@ export function Pricing() {
               <div className="h-2 w-full bg-primary" />
               <CardHeader className="pt-6 text-center">
                 <div className="flex justify-center mb-3">
-                  <Badge className="px-4 py-1 gap-1 bg-primary text-white border-0 shadow-lg">
-                    <Sparkles className="w-3 h-3" />
+                  <Badge className="px-4 py-1 gap-1.5 bg-primary text-primary-foreground border-0 shadow-lg">
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
                     Semua Fitur Terbuka
                   </Badge>
                 </div>
@@ -85,7 +87,7 @@ export function Pricing() {
                 {freeFeatures.map((feature) => (
                   <div key={feature} className="flex items-center gap-3">
                     <div className="p-0.5 rounded-full text-primary">
-                      <Check className="w-4 h-4" />
+                      <Check className="w-4 h-4" aria-hidden="true" />
                     </div>
                     <span className="text-sm">{feature}</span>
                   </div>
@@ -111,7 +113,7 @@ export function Pricing() {
                   ].map((point) => (
                     <li key={point} className="flex items-start gap-3">
                       <div className="p-0.5 rounded-full text-primary shrink-0 mt-0.5">
-                        <Check className="w-4 h-4" />
+                        <Check className="w-4 h-4" aria-hidden="true" />
                       </div>
                       <span className="text-sm leading-relaxed">{point}</span>
                     </li>
@@ -127,7 +129,7 @@ export function Pricing() {
               <CardContent className="pt-6">
                 <div className="flex items-start gap-3 mb-4">
                   <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
-                    <Heart className="w-5 h-5" />
+                    <Heart className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="flex-1 min-w-0">
                     <h3 className="font-semibold text-sm flex items-center gap-2">
@@ -150,7 +152,7 @@ export function Pricing() {
             <CardHeader>
               <div className="flex items-center gap-3">
                 <div className="p-2.5 rounded-xl bg-amber-100 text-amber-600 shrink-0">
-                  <Trophy className="w-5 h-5" />
+                  <Trophy className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
                   <CardTitle className="text-lg flex items-center gap-2">
@@ -178,9 +180,9 @@ export function Pricing() {
                 </div>
               ) : donors.length === 0 ? (
                 <div className="text-center py-8">
-                  <Trophy className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" />
+                  <Trophy className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" aria-hidden="true" />
                   <p className="text-sm text-muted-foreground">Belum ada donatur.</p>
-                  <p className="text-xs text-muted-foreground/70 mt-1">Jadilah yang pertama!</p>
+                  <p className="text-xs text-muted-foreground/70 mt-1">Jadilah yang pertama.</p>
                 </div>
               ) : (
                 <ul className="space-y-2">
@@ -212,7 +214,7 @@ export function Pricing() {
               )}
 
               <p className="mt-4 text-[11px] text-muted-foreground text-center">
-                Berapapun nilainya, sangat berharga. Terima kasih sudah ikut membangun LolosCV.
+                Berapa pun nilainya, sangat berharga. Terima kasih sudah ikut membangun LolosCV.
               </p>
             </CardContent>
           </Card>

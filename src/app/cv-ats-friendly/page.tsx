@@ -4,27 +4,17 @@ import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
 import { buttonVariants } from "@/components/ui/button"
 import { SITE_URL } from "@/lib/site"
+import { buildPageMetadata, getSeoPage } from "@/lib/seo/pages"
 import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = {
-  title: "Panduan CV ATS-Friendly: Apa Itu ATS dan Cara Lolos Screening",
-  description:
-    "Panduan lengkap CV ATS-friendly dalam bahasa awam: apa itu ATS, checklist 10 poin, do dan dont, serta miskonsepsi soal skor ATS.",
-}
+export const metadata: Metadata = buildPageMetadata("/cv-ats-friendly", {
+  ogType: "article",
+  publishedTime: "2026-11-04",
+  modifiedTime: "2026-12-15",
+})
 
-const breadcrumbJsonLd = {
-  "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
-    {
-      "@type": "ListItem",
-      position: 2,
-      name: "Panduan CV ATS-Friendly",
-      item: `${SITE_URL}/cv-ats-friendly`,
-    },
-  ],
-}
+const PAGE = getSeoPage("/cv-ats-friendly")
+const PAGE_URL = `${SITE_URL}/cv-ats-friendly`
 
 const checklist = [
   {
@@ -115,16 +105,54 @@ const faqItems = [
   },
 ]
 
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Panduan CV ATS-Friendly", item: PAGE_URL },
+      ],
+    },
+    {
+      "@type": "Article",
+      "@id": `${PAGE_URL}#article`,
+      headline: PAGE.title,
+      description: PAGE.description,
+      inLanguage: "id-ID",
+      datePublished: "2026-11-04",
+      dateModified: PAGE.lastmod,
+      image: `${PAGE_URL}/opengraph-image`,
+      author: { "@id": `${SITE_URL}/#organization` },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+      mainEntityOfPage: PAGE_URL,
+    },
+    {
+      "@type": "FAQPage",
+      "@id": `${PAGE_URL}#faq`,
+      mainEntity: faqItems.map((item) => ({
+        "@type": "Question",
+        name: item.q,
+        acceptedAnswer: {
+          "@type": "Answer",
+          text: item.a,
+        },
+      })),
+    },
+  ],
+}
+
 export default function CvAtsFriendlyPage() {
   return (
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <Navbar />
       <main id="main">
-        <article className="mx-auto max-w-3xl px-4 py-16 md:py-20">
+        <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
           <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
             <Link href="/" className="hover:text-foreground">
               Beranda
@@ -143,7 +171,7 @@ export default function CvAtsFriendlyPage() {
           </h1>
           <p className="text-lg leading-relaxed text-muted-foreground">
             Apa itu ATS, kenapa CV bisa berhenti sebelum dibaca HRD, checklist 10 poin yang bisa
-            langsung dipraktikkan, plus do dan dont beserta miskonsepsi yang sering beredar.
+            langsung dipraktikkan, plus tabel Do &amp; Don&apos;t beserta miskonsepsi yang sering beredar.
           </p>
 
           <h2 className="mt-14 mb-4 font-display text-2xl font-bold md:text-3xl">
@@ -159,7 +187,7 @@ export default function CvAtsFriendlyPage() {
             <p>
               Analogi sederhananya: ATS itu petugas pintu. Kalau CV-mu formatnya berantakan, petugas
               ini bisa membaca datamu secara salah, atau tidak bisa membacanya sama sekali. Lamaran
-              berhenti di pintu, jauh sebelum ada manusia yang menilai kualitasimu. Itulah kenapa
+              berhenti di pintu, jauh sebelum ada manusia yang menilai kualitasmu. Itulah kenapa
               format yang benar penting, bukan hanya isi yang bagus.
             </p>
             <p>
@@ -176,7 +204,7 @@ export default function CvAtsFriendlyPage() {
           </h2>
           <p className="mb-6 leading-relaxed text-muted-foreground">
             Sepuluh poin di bawah bisa langsung dicek pada CV yang sedang kamu pakai. Perbaiki yang
-            belum terpenuhi, biasanya butuh waktu kurang dari 15 menit.
+            belum terpenuhi sebelum mengirimkan lamaran.
           </p>
           <ol className="list-decimal space-y-3 pl-5 leading-relaxed text-muted-foreground">
             {checklist.map((item) => (
@@ -187,7 +215,7 @@ export default function CvAtsFriendlyPage() {
           </ol>
 
           <h2 className="mt-14 mb-4 font-display text-2xl font-bold md:text-3xl">
-            Do dan dont
+            Do &amp; Don&apos;t
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
@@ -286,14 +314,18 @@ export default function CvAtsFriendlyPage() {
               Butuh isi CV-nya dulu?{" "}
               <Link href="/contoh-cv-ats" className="font-medium text-primary hover:underline">
                 Lihat contoh CV per profesi
-              </Link>{" "}
-              dan{" "}
-              <Link href="/template-cv-ats" className="font-medium text-primary hover:underline">
-                pilih template-nya
               </Link>
-              , atau kembali ke{" "}
+              ,{" "}
+              <Link href="/template-cv-ats" className="font-medium text-primary hover:underline">
+                bandingkan 4 template CV
+              </Link>
+              , siapkan{" "}
+              <Link href="/contoh-surat-lamaran" className="font-medium text-primary hover:underline">
+                contoh surat lamaran kerja
+              </Link>
+              , atau buka{" "}
               <Link href="/" className="font-medium text-primary hover:underline">
-                halaman depan
+                pembuat CV ATS LolosCV
               </Link>
               .
             </p>

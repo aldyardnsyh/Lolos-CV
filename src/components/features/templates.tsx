@@ -1,5 +1,6 @@
 "use client"
 
+import Link from "next/link"
 import { Check, FileText, Palette, Layout, Type } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Badge } from "@/components/ui/badge"
@@ -9,38 +10,38 @@ const templates = [
   {
     name: "ATS Classic",
     key: "corporate",
-    description: "Single column, clean, dan mudah dibaca mesin ATS. Paling aman untuk melamar ke perusahaan besar.",
+    description: "Satu kolom, bersih, dan mudah dibaca mesin ATS. Paling aman untuk melamar ke perusahaan besar.",
     color: "bg-blue-600",
     borderColor: "border-blue-500/30",
     accent: "bg-blue-50 dark:bg-blue-950/30",
-    features: ["ATS Optimized", "Single Column", "Clean Text"],
+    features: ["Ramah ATS", "Satu Kolom", "Teks Bersih"],
   },
   {
     name: "ATS + Foto",
     key: "professional",
-    description: "Tata letak satu kolom yang tetap ATS-friendly, dengan tempat foto di kiri atas.",
+    description: "Tata letak satu kolom yang tetap ramah ATS, dilengkapi slot pas foto di pojok kiri atas.",
     color: "bg-slate-700",
     borderColor: "border-slate-500/30",
     accent: "bg-slate-50 dark:bg-slate-950/30",
-    features: ["ATS Optimized", "Foto Profil", "Formal"],
+    features: ["Ramah ATS", "Slot Pas Foto", "Formal"],
   },
   {
     name: "Creative",
     key: "creative",
-    description: "Blok warna penuh, skill tags, dan gaya tebal untuk industri kreatif seperti design dan media.",
+    description: "Blok warna tegas dan tag keahlian yang menonjol untuk industri kreatif seperti desain dan media.",
     color: "bg-purple-600",
     borderColor: "border-purple-500/30",
     accent: "bg-purple-50 dark:bg-purple-950/30",
-    features: ["Color Blocks", "Skill Tags", "Bold"],
+    features: ["Blok Warna", "Tag Keahlian", "Tegas"],
   },
   {
     name: "Modern Minimal",
     key: "modern",
-    description: "Pengalaman kerja dengan timeline dan tipografi bersih. Cocok untuk startup dan teknologi.",
+    description: "Pengalaman kerja bergaya linimasa dengan tipografi bersih. Cocok untuk startup dan perusahaan teknologi.",
     color: "bg-emerald-600",
     borderColor: "border-emerald-500/30",
     accent: "bg-emerald-50 dark:bg-emerald-950/30",
-    features: ["Timeline", "Clean Typography", "Minimal"],
+    features: ["Linimasa", "Tipografi Rapi", "Minimalis"],
   },
 ]
 
@@ -77,7 +78,7 @@ export function Templates() {
               <CardHeader>
                 <div className="flex items-center gap-3 mb-2">
                   <div className={`p-2.5 rounded-xl ${template.color} text-white shadow-lg`}>
-                    <Palette className="w-5 h-5" />
+                    <Palette className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <CardTitle className="text-xl">{template.name}</CardTitle>
                 </div>
@@ -90,14 +91,14 @@ export function Templates() {
                 <div className="flex flex-wrap gap-2">
                   {template.features.map((feat) => (
                     <Badge key={feat} variant="secondary" className="gap-1">
-                      <Check className="w-3 h-3" />
+                      <Check className="w-3 h-3" aria-hidden="true" />
                       {feat}
                     </Badge>
                   ))}
                 </div>
 
                 <div className="flex items-center gap-3 pt-2">
-                  <div className="flex -space-x-2">
+                  <div className="flex -space-x-2" aria-hidden="true">
                     {[Layout, FileText, Type].map((Icon, i) => (
                       <div
                         key={i}
@@ -108,7 +109,7 @@ export function Templates() {
                     ))}
                   </div>
                   <span className="text-xs text-muted-foreground">
-                    Fully customizable
+                    Urutan bagian bisa diatur
                   </span>
                 </div>
 
@@ -126,6 +127,18 @@ export function Templates() {
               </CardContent>
             </Card>
           ))}
+        </div>
+
+        <div className="mt-10 text-center">
+          <p className="text-sm text-muted-foreground">
+            Masih bingung memilih format yang paling cocok?{" "}
+            <Link
+              href="/template-cv-ats"
+              className="font-medium text-primary underline-offset-4 hover:underline"
+            >
+              Bandingkan detail 4 template
+            </Link>
+          </p>
         </div>
       </div>
     </section>

@@ -3,23 +3,33 @@ import Link from "next/link"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
 import { SITE_URL } from "@/lib/site"
+import { buildPageMetadata, getSeoPage } from "@/lib/seo/pages"
 
-export const metadata: Metadata = {
-  title: "Ketentuan Penggunaan",
-  description:
-    "Ketentuan penggunaan LolosCV: layanan gratis apa adanya, tanggung jawab kebenaran isi CV ada pada pengguna, dan LolosCV tidak menjamin hasil lamaran.",
-}
+export const metadata: Metadata = buildPageMetadata("/terms")
 
-const breadcrumbJsonLd = {
+const PAGE = getSeoPage("/terms")
+const PAGE_URL = `${SITE_URL}/terms`
+
+const structuredData = {
   "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+  "@graph": [
     {
-      "@type": "ListItem",
-      position: 2,
-      name: "Ketentuan Penggunaan",
-      item: `${SITE_URL}/terms`,
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Ketentuan Penggunaan", item: PAGE_URL },
+      ],
+    },
+    {
+      "@type": "WebPage",
+      "@id": `${PAGE_URL}#webpage`,
+      url: PAGE_URL,
+      name: `${PAGE.title} | LolosCV`,
+      description: PAGE.description,
+      inLanguage: "id-ID",
+      datePublished: "2026-11-04",
+      dateModified: "2026-12-15",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
     },
   ],
 }
@@ -49,11 +59,11 @@ export default function TermsPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <Navbar />
       <main id="main">
-        <article className="mx-auto max-w-3xl px-4 py-16 md:py-20">
+        <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
           <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
             <Link href="/" className="hover:text-foreground">
               Beranda
@@ -65,7 +75,7 @@ export default function TermsPage() {
           </nav>
 
           <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
-            Diperbarui 4 November 2026
+            Diperbarui 15 Desember 2026
           </span>
           <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
             Ketentuan Penggunaan
@@ -81,18 +91,21 @@ export default function TermsPage() {
               LolosCV adalah tool pembuat CV yang gratis Rp 0, tanpa trial, tanpa watermark, dan
               tanpa perlu mendaftar akun. Layanan disediakan apa adanya, sebagaimana tersedia, tanpa
               jaminan bahwa semuanya selalu berjalan sempurna di semua browser dan perangkat. Kami
-              terus memperbaikinya, tapi kalau ada yang berbunyi, silakan kabari kami lewat kontak
-              di halaman Tentang.
+              terus memperbaikinya; jika menemui bagian yang bermasalah, lihat informasi masukan di{" "}
+              <Link href="/tentang#kontak" className="font-medium text-primary hover:underline">
+                halaman Tentang
+              </Link>
+              .
             </p>
           </Section>
 
           <Section id="isi-cv" title="Isi CV-mu adalah tanggung jawabmu">
             <p>
-              Kamu bertanggung jawab atas kebenaran isi CV-mu. LolosCV tidak mengarangi
-              pengalaman kerja, keahlian, atau pencapaian yang tidak kamu miliki. Fitur AI di
-              LolosCV memang dirancang untuk tidak mengarang (ia bekerja dari data yang kamu isi
-              sendiri), tapi tetap cek ulang hasilnya sebelum dikirim. CV adalah pernyataanmu
-              sendiri kepada perusahaan, bukan pernyataan LolosCV.
+              Kamu bertanggung jawab atas kebenaran isi CV-mu. LolosCV tidak mengarang pengalaman
+              kerja, keahlian, atau pencapaian yang tidak kamu miliki. Fitur AI di LolosCV memang
+              dirancang untuk tidak mengarang (ia bekerja dari data yang kamu isi sendiri), tapi
+              tetap cek ulang hasilnya sebelum dikirim. CV adalah pernyataanmu sendiri kepada
+              perusahaan, bukan pernyataan LolosCV.
             </p>
           </Section>
 
@@ -119,9 +132,9 @@ export default function TermsPage() {
 
           <Section id="donasi" title="Donasi tidak mengubah apa pun">
             <p>
-              Donasi via Saweria sepenuhnya opsional. Memberi donasi atau tidak, semua fitur yang
-              kamu dapatkan sama persis. Tidak ada paywall tersembunyi, tidak ada fitur yang
-              terbuka karena donasi, dan tidak ada yang dikurangi kalau tidak berdonasi.
+              Donasi via Saweria atau QRIS sepenuhnya opsional. Memberi donasi atau tidak, semua
+              fitur yang kamu dapatkan sama persis. Tidak ada paywall tersembunyi, tidak ada fitur
+              yang terbuka karena donasi, dan tidak ada yang dikurangi kalau tidak berdonasi.
             </p>
           </Section>
 
@@ -148,8 +161,8 @@ export default function TermsPage() {
 
           <Section id="kontak" title="Kontak dan perubahan ketentuan">
             <p>
-              Pertanyaan atau masukan soal ketentuan ini bisa dikirim ke kontak yang tercantum di{" "}
-              <Link href="/tentang" className="font-medium text-primary hover:underline">
+              Pertanyaan atau masukan soal ketentuan ini dapat dilihat salurannya di{" "}
+              <Link href="/tentang#kontak" className="font-medium text-primary hover:underline">
                 halaman Tentang
               </Link>
               . Ketentuan ini bisa diperbarui sewaktu-waktu mengikuti perubahan layanan; tanggal

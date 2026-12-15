@@ -1,20 +1,14 @@
-import { ImageResponse } from "next/og"
-import { OgImageContent } from "@/components/seo/og-image"
+import { renderOgImage } from "@/components/seo/og-image"
 
 export const runtime = "edge"
 export const size = { width: 1200, height: 630 }
 export const contentType = "image/png"
+export const alt = "LolosCV - Pembuat CV ATS-Friendly Gratis, Tanpa Akun dan Watermark"
 
-// OG image statis (tanpa fetch font eksternal): judul + tagline + penegas gratis.
 export default function Image() {
-  return new ImageResponse(
-    (
-      <OgImageContent
-        title="LolosCV"
-        subtitle="CV ATS-Friendly gratis, tanpa akun, tanpa watermark."
-        badge="Gratis Rp 0"
-      />
-    ),
-    { ...size }
-  )
+  return renderOgImage({
+    title: "LolosCV",
+    subtitle: "Buat CV ATS-friendly gratis Rp 0, tanpa daftar akun, dan unduh PDF tanpa watermark.",
+    badge: "Gratis Rp 0",
+  })
 }

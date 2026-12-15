@@ -4,34 +4,56 @@ import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
 import { buttonVariants } from "@/components/ui/button"
 import { SITE_URL } from "@/lib/site"
+import { buildPageMetadata, getSeoPage } from "@/lib/seo/pages"
 import { cn } from "@/lib/utils"
 
-export const metadata: Metadata = {
-  title: "Contoh CV ATS-Friendly per Profesi - Gratis, Bisa Dicopy",
-  description:
-    "Kumpulan contoh CV ATS-friendly yang bisa langsung dicopy: admin, fresh graduate, logistics, marketing, dan IT. Lengkap dengan penjelasan kenapa strukturnya demikian.",
-}
+export const metadata: Metadata = buildPageMetadata("/contoh-cv-ats")
 
-const breadcrumbJsonLd = {
+const PAGE = getSeoPage("/contoh-cv-ats")
+const PAGE_URL = `${SITE_URL}/contoh-cv-ats`
+
+const exampleChips = [
+  { href: "#admin", label: "Admin / Staff Administrasi", desc: "Contoh CV Staff Administrasi dengan bullet terukur dokumen, invoice, dan Excel." },
+  { href: "#fresh-graduate", label: "Fresh Graduate", desc: "Contoh CV Fresh Graduate menonjolkan pengalaman organisasi, panitia, dan proyek skripsi." },
+  { href: "#logistics", label: "Logistics / Supply Chain", desc: "Contoh CV Logistics Staff dengan angka stok SKU, opname, WMS, dan surat jalan." },
+  { href: "#marketing", label: "Marketing Staff", desc: "Contoh CV Marketing Staff dengan metrik media sosial, konten, dan Meta Ads." },
+]
+
+const structuredData = {
   "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+  "@graph": [
     {
-      "@type": "ListItem",
-      position: 2,
-      name: "Contoh CV ATS",
-      item: `${SITE_URL}/contoh-cv-ats`,
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Contoh CV ATS", item: PAGE_URL },
+      ],
+    },
+    {
+      "@type": "CollectionPage",
+      "@id": `${PAGE_URL}#webpage`,
+      url: PAGE_URL,
+      name: PAGE.title,
+      description: PAGE.description,
+      inLanguage: "id-ID",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
+      mainEntity: { "@id": `${PAGE_URL}#list` },
+    },
+    {
+      "@type": "ItemList",
+      "@id": `${PAGE_URL}#list`,
+      name: "Daftar Contoh CV ATS-Friendly per Profesi",
+      numberOfItems: exampleChips.length,
+      itemListElement: exampleChips.map((chip, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: `Contoh CV ${chip.label}`,
+        description: chip.desc,
+        url: `${PAGE_URL}${chip.href}`,
+      })),
     },
   ],
 }
-
-const exampleChips = [
-  { href: "#admin", label: "Admin / Staff Administrasi" },
-  { href: "#fresh-graduate", label: "Fresh Graduate" },
-  { href: "#logistics", label: "Logistics / Supply Chain" },
-  { href: "#marketing", label: "Marketing Staff" },
-]
 
 const preClass =
   "mt-6 whitespace-pre-wrap rounded-xl border border-border bg-muted/40 p-4 sm:p-6 font-mono text-[12.5px] sm:text-[13.5px] leading-relaxed text-foreground/90"
@@ -56,11 +78,11 @@ export default function ContohCvAtsPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <Navbar />
       <main id="main">
-        <article className="mx-auto max-w-3xl px-4 py-16 md:py-20">
+        <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
           <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
             <Link href="/" className="hover:text-foreground">
               Beranda
@@ -72,7 +94,7 @@ export default function ContohCvAtsPage() {
           </nav>
 
           <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
-            Gratis, bisa dicopy
+            Gratis, siap salin
           </span>
           <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
             Contoh CV ATS-Friendly per Profesi
@@ -90,10 +112,10 @@ export default function ContohCvAtsPage() {
               sebelum HRD membaca CV-mu secara manual. Format yang salah, seperti kolom ganda atau
               heading tidak standar, bisa membuat isi CV terbaca kacau oleh mesin. Akibatnya
               lamaranmu berhenti di tahap penyaringan, jauh sebelum ada manusia yang menilai
-              kualitasimu.
+              kualitasmu.
             </p>
             <p>
-              Cara pakai halaman ini sederhana: pilih contoh sesuai profilmu, copy blok teksnya,
+              Cara pakai halaman ini sederhana: pilih contoh sesuai profilmu, salin blok teksnya,
               lalu ganti bagian dalam kurung siku seperti [Nama Perusahaan] dengan datamu sendiri.
               Setiap contoh ditutup dengan kotak penjelasan agar kamu paham polanya, bukan sekadar
               meniru.
@@ -300,7 +322,7 @@ Marketing Staff | Digital Marketing & Content
 
 RINGKASAN
 Marketing staff dengan pengalaman 2 tahun menangani media sosial dan
-campaign digital. Terbiasa menyusun kalender konten, menjalankan iklan,
+kampanye digital. Terbiasa menyusun kalender konten, menjalankan iklan,
 dan membaca metrik untuk merencanakan kampanye berikutnya.
 
 PENGALAMAN KERJA
@@ -311,7 +333,7 @@ Marketing Staff - [Nama Perusahaan] | Mei 2023 - Sekarang
 
 Magang Social Media - [Nama Perusahaan] | Jan 2022 - Agu 2022
 - Menyusun caption dan jadwal posting 3 kali per minggu
-- Mendukung 2 campaign peluncuran produk dari persiapan konten sampai pelaporan
+- Mendukung 2 kampanye peluncuran produk dari persiapan konten sampai pelaporan
 - Mengarsipkan foto produk dan bahan konten di folder bersama tim
 
 Freelance Content Writer - [Jenis Klien] | 2021 - 2022
@@ -336,17 +358,19 @@ copywriting, content calendar, Canva, analisis metrik kampanye`}
           </section>
 
           <section className="mt-14 rounded-2xl border border-border bg-card p-6 sm:p-8">
-            <h2 className="mb-3 font-display text-2xl font-bold">Siap daftar Magang Kemnaker?</h2>
+            <h2 className="mb-3 font-display text-2xl font-bold">
+              Menyiapkan CV untuk program magang atau lowongan baru?
+            </h2>
             <div className="space-y-3 leading-relaxed text-muted-foreground">
               <p>
-                Program Pemagangan Nasional dari Kementerian Ketenagakerjaan membuka kesempatan
-                magang bagi fresh graduate, dan CV adalah salah satu dokumen yang disiapkan saat
-                mendaftar. Contoh fresh graduate di halaman ini bisa jadi titik awal untuk menyusun
-                CV-mu sebelum mendaftar.
+                Baik untuk melamar kerja pertama maupun mendaftar program pemagangan seperti Program
+                Pemagangan Nasional dari Kementerian Ketenagakerjaan, contoh CV fresh graduate di
+                atas bisa menjadi titik awal yang rapi. Fokuskan isi pada organisasi, proyek
+                kampus, dan keahlian yang relevan dengan posisi tujuan.
               </p>
               <p>
-                Semua informasi resmi soal jadwal, syarat, dan cara pendaftaran selalu cek langsung
-                di{" "}
+                Untuk informasi resmi jadwal, syarat, dan pendaftaran program magang pemerintah,
+                selalu cek langsung di{" "}
                 <a
                   href="https://maganghub.kemnaker.go.id"
                   target="_blank"
@@ -356,7 +380,7 @@ copywriting, content calendar, Canva, analisis metrik kampanye`}
                   maganghub.kemnaker.go.id
                 </a>
                 . Catatan jujur: LolosCV independen, tidak berafiliasi dan tidak bekerja sama dengan
-                Kemnaker maupun MagangHub. Kami hanya membantu menyiapkan CV-nya.
+                Kemnaker maupun MagangHub. Kami hanya membantu menyiapkan dokumen CV-nya.
               </p>
             </div>
           </section>
@@ -368,7 +392,7 @@ copywriting, content calendar, Canva, analisis metrik kampanye`}
               Siap ubah contoh ini jadi CV-mu?
             </h2>
             <p className="mx-auto mb-6 max-w-xl leading-relaxed text-muted-foreground">
-              Copy contoh di atas, buka builder, lalu sesuaikan dengan pengalamanmu. Gratis, tanpa
+              Salin contoh di atas, buka builder, lalu sesuaikan dengan pengalamanmu. Gratis, tanpa
               akun, unduh PDF tanpa watermark.
             </p>
             <div className="flex flex-col justify-center gap-3 sm:flex-row">
@@ -386,10 +410,14 @@ copywriting, content calendar, Canva, analisis metrik kampanye`}
               Baru tahu apa itu ATS? Baca{" "}
               <Link href="/cv-ats-friendly" className="font-medium text-primary hover:underline">
                 panduan CV ATS-friendly
-              </Link>{" "}
-              dulu, atau kembali ke{" "}
+              </Link>
+              , lengkapi dengan{" "}
+              <Link href="/contoh-surat-lamaran" className="font-medium text-primary hover:underline">
+                contoh surat lamaran kerja
+              </Link>
+              , atau buka{" "}
               <Link href="/" className="font-medium text-primary hover:underline">
-                halaman depan
+                pembuat CV ATS LolosCV
               </Link>
               .
             </p>

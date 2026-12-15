@@ -1,10 +1,63 @@
+import type { Metadata } from "next"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
 import { Hero } from "@/components/features/hero"
 import { Features } from "@/components/features/features"
-import { HowItWorks } from "@/components/features/how-it-works"
+import { HowItWorks, HOW_IT_WORKS_STEPS } from "@/components/features/how-it-works"
+import { SITE_URL } from "@/lib/site"
+import { buildPageMetadata, getSeoPage } from "@/lib/seo/pages"
 import dynamic from "next/dynamic"
 import { cn } from "@/lib/utils"
+
+export const metadata: Metadata = buildPageMetadata("/")
+
+const LANDING = getSeoPage("/")
+
+const homeJsonLd = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": `${SITE_URL}/#software`,
+      name: "LolosCV",
+      url: SITE_URL,
+      applicationCategory: "BusinessApplication",
+      operatingSystem: "Web",
+      isAccessibleForFree: true,
+      inLanguage: ["id", "en"],
+      description: LANDING.description,
+      image: `${SITE_URL}/opengraph-image`,
+      featureList: [
+        "4 template CV satu kolom ramah ATS (ATS Classic, ATS + Foto, Creative, Modern Minimal)",
+        "Analisis persyaratan dari link lowongan LinkedIn, JobStreet, dan Glints",
+        "Cek kecocokan kata kunci ATS beserta rekomendasi perbaikan",
+        "Penyusunan draf surat lamaran kerja otomatis dari data CV",
+        "Unduh PDF berbasis teks tanpa watermark dan tanpa daftar akun",
+        "Dukungan CV bahasa Indonesia dan Inggris",
+      ],
+      offers: {
+        "@type": "Offer",
+        price: "0",
+        priceCurrency: "IDR",
+      },
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+    {
+      "@type": "HowTo",
+      "@id": `${SITE_URL}/#howto`,
+      name: "Cara Membuat CV ATS-Friendly Gratis di LolosCV",
+      description:
+        "4 langkah membuat CV ramah ATS yang disesuaikan dengan lowongan target hingga unduh PDF tanpa watermark.",
+      inLanguage: "id-ID",
+      step: HOW_IT_WORKS_STEPS.map((step, index) => ({
+        "@type": "HowToStep",
+        position: index + 1,
+        name: step.name,
+        text: step.description,
+      })),
+    },
+  ],
+}
 
 // Skeleton CWV: tampil selama chunk section dimuat agar layout tidak lompat
 // (CLS) dan konten utama tetap prioritas render (docs/seo-plan-2026-11.md S2).
@@ -32,6 +85,10 @@ const Pricing = dynamic(() => import("@/components/features/pricing").then(m => 
 export default function Home() {
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(homeJsonLd) }}
+      />
       <Navbar />
       <main id="main">
         <Hero />
