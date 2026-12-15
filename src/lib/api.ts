@@ -1,6 +1,35 @@
 import type { ApiProvider, ATSAnalysis, JobPosting, JobStream, ProviderModel, ResumeData, ResumeEducation, ResumeResearch, ProviderConfig, ReasoningEffort } from "@/types"
 import { PROVIDERS } from "@/types"
-import { buildExclusionTerms, sanitizeKeywordList } from "@/lib/keywords"
+import {
+  buildExclusionTerms,
+  extractDistinctKeywords,
+  extractMeaningfulTokens,
+  sanitizeKeywordList,
+  sanitizeSuggestions,
+} from "@/lib/keywords"
+import {
+  buildAtsAnalysisPrompt,
+  buildCoverLetterPrompt,
+  buildCvExtractionPrompt,
+  buildJobExtractionPrompt,
+  buildKeyPointsPrompt,
+  buildOptimizeResumePrompt,
+  buildSampleResumePrompt,
+  buildSectionContentPrompt,
+  buildSummaryPrompt,
+  buildTranslateResumePrompt,
+} from "@/lib/prompts"
+import {
+  cleanPlainTextLLMOutput,
+  flattenJobText,
+  flattenResumeText,
+  preserveOriginalFacts,
+  preserveTranslationImmutableFields,
+  scrubSlopFormatting,
+  verifyAtsAnalysisAgainstSource,
+} from "@/lib/guardrails"
+
+export { preserveOriginalFacts }
 
 // Kontrak lintas-agent: pesan error saat API belum diset. JANGAN ubah prefix
 // "API belum dikonfigurasi" — UI Builder mendeteksinya untuk menampilkan
@@ -449,6 +478,44 @@ async function fetchAIResponse(
   }
 }
 
+const REASONING_MODEL_RE =
+  /^(?:o1|o3|o4|deepseek-reasoner|deepseek-r1|deepseek-v4-pro|qwen-qwq|gemini-2\.5-pro)|\/(?:deepseek-v4-pro|deepseek-reasoner|deepseek-r1|qwen-qwq)/i
+
+export interface CallLLMOptions {
+  temperature?: number
+  jsonMode?: boolean
+  maxTokens?: number
+}
+
+function isProviderEnvelope(data: Record<string, unknown>): boolean {
+  if (Array.isArray(data.choices)) return true
+  if (Array.isArray(data.candidates)) return true
+  if (
+    Array.isArray(data.content) &&
+    data.content.some((c: any) => c && typeof c === "object" && typeof c.type === "string")
+  ) {
+    return true
+  }
+  if (
+    typeof data.text === "string" &&
+    ("generation_id" in data || "meta" in data || "response_id" in data)
+  ) {
+    return true
+  }
+  if (typeof data.response === "string" && ("model" in data || "done" in data)) return true
+  if (typeof data.output_text === "string" && ("id" in data || "model" in data)) return true
+  if (typeof data.content === "string" && Object.keys(data).length === 1) return true
+  return false
+}
+
+const OPENAI_JSON_MODE_PROVIDERS = new Set<ApiProvider>([
+  "openai",
+  "deepseek",
+  "groq",
+  "mistral",
+  "together",
+])
+
 export async function testConnection(config: ApiConfig): Promise<boolean> {
   try {
     const provider = PROVIDERS.find((p) => p.id === config.provider)
@@ -458,7 +525,7 @@ export async function testConnection(config: ApiConfig): Promise<boolean> {
     let headers: Record<string, string> = { "Content-Type": "application/json" }
     let body: any
 
-    const isReasoningModel = /^(o1|o3|o4|deepseek-reasoner|deepseek-r1)/i.test(config.model)
+    const isReasoningModel = REASONING_MODEL_RE.test(config.model)
 
     if (config.provider === "google") {
       url = `${config.baseUrl}/models/${config.model}:generateContent`
@@ -485,7 +552,7 @@ export async function testConnection(config: ApiConfig): Promise<boolean> {
         body.max_tokens = thinking ? 512 : 20
       }
       if (!thinking) {
-        body.temperature = 0.5
+        body.temperature = 0.2
       }
       if (useEffort && ["openai", "opencode", "opencode-zen"].includes(config.provider)) {
         body.reasoning_effort = config.reasoningEffort
@@ -499,7 +566,12 @@ export async function testConnection(config: ApiConfig): Promise<boolean> {
   }
 }
 
-async function callLLM(prompt: string, systemPrompt: string, config: ApiConfig): Promise<string> {
+async function callLLM(
+  prompt: string,
+  systemPrompt: string,
+  config: ApiConfig,
+  options?: CallLLMOptions,
+): Promise<string> {
   const provider = PROVIDERS.find((p) => p.id === config.provider)
   if (!provider) throw new Error(`Unknown provider: ${config.provider}`)
   if (!config.baseUrl) throw new Error("Base URL belum diatur. Buka Konfigurasi API > Advanced Settings.")
@@ -508,22 +580,47 @@ async function callLLM(prompt: string, systemPrompt: string, config: ApiConfig):
   let body: any
   let headers: Record<string, string> = { "Content-Type": "application/json" }
 
-  const isReasoningModel = /^(o1|o3|o4|deepseek-reasoner|deepseek-r1)/i.test(config.model)
+  const isReasoningModel = REASONING_MODEL_RE.test(config.model)
+  const temperature = options?.temperature ?? 0.3
+  const maxTokens = options?.maxTokens ?? 8192
+  const jsonMode = options?.jsonMode === true
 
   if (config.provider === "anthropic") {
     url = `${config.baseUrl}/messages`
     headers["x-api-key"] = config.apiKey
     headers["anthropic-version"] = "2023-06-01"
     headers["anthropic-dangerous-direct-browser-access"] = "true"
-    body = { model: config.model, max_tokens: 8192, system: systemPrompt, messages: [{ role: "user", content: prompt }] }
+    body = {
+      model: config.model,
+      max_tokens: maxTokens,
+      system: systemPrompt,
+      messages: [{ role: "user", content: prompt }],
+    }
+    if (!isReasoningModel) {
+      body.temperature = temperature
+    }
   } else if (config.provider === "google") {
     url = `${config.baseUrl}/models/${config.model}:generateContent`
     headers["x-goog-api-key"] = config.apiKey
-    body = { contents: [{ role: "user", parts: [{ text: `${systemPrompt}\n\n${prompt}` }] }], generationConfig: { maxOutputTokens: 8192, temperature: 0.7 } }
+    body = {
+      systemInstruction: { parts: [{ text: systemPrompt }] },
+      contents: [{ role: "user", parts: [{ text: prompt }] }],
+      generationConfig: {
+        maxOutputTokens: maxTokens,
+        temperature,
+        ...(jsonMode ? { responseMimeType: "application/json" } : {}),
+      },
+    }
   } else if (config.provider === "cohere") {
     url = `${config.baseUrl}/chat`
     headers["Authorization"] = `Bearer ${config.apiKey}`
-    body = { model: config.model, message: prompt, preamble: systemPrompt, max_tokens: 8192, temperature: 0.7 }
+    body = {
+      model: config.model,
+      message: prompt,
+      preamble: systemPrompt,
+      max_tokens: maxTokens,
+      temperature,
+    }
   } else {
     url = `${config.baseUrl}/chat/completions`
     if (config.apiKey) headers["Authorization"] = `Bearer ${config.apiKey}`
@@ -533,12 +630,16 @@ async function callLLM(prompt: string, systemPrompt: string, config: ApiConfig):
     }
 
     if (isReasoningModel && config.provider === "openai") {
-      body.max_completion_tokens = 8192
+      body.max_completion_tokens = maxTokens
     } else {
-      body.max_tokens = 8192
+      body.max_tokens = maxTokens
       if (!isReasoningModel) {
-        body.temperature = 0.5
+        body.temperature = temperature
       }
+    }
+
+    if (jsonMode && !isReasoningModel && OPENAI_JSON_MODE_PROVIDERS.has(config.provider)) {
+      body.response_format = { type: "json_object" }
     }
 
     if (config.reasoningEffort && getReasoningEffortsForModel(config.provider, config.model).includes(config.reasoningEffort)) {
@@ -550,39 +651,67 @@ async function callLLM(prompt: string, systemPrompt: string, config: ApiConfig):
 
   const data = await fetchAIResponse(url, headers, body, config.provider)
   let text = ""
-  if (typeof data === "string") text = data
-  else if (typeof data?.content === "string") text = data.content
-  else if (config.provider === "anthropic") text = data.content?.[0]?.text || ""
-  else if (config.provider === "google") text = data.candidates?.[0]?.content?.parts?.[0]?.text || ""
-  else if (config.provider === "cohere") text = data.text || data.message?.content?.[0]?.text || ""
-  else {
-    // Reasoning models may put the answer in reasoning_content when content is empty
-    const choice = data.choices?.[0]?.message
-    const c = choice?.content ?? choice?.reasoning_content
-    if (typeof c === "string") text = c
-    else if (Array.isArray(choice?.content)) text = choice.content.map((x: any) => typeof x === "string" ? x : x?.text || "").join("")
-    // Alternatif shapes yang dipakai banyak gateway/agregator
-    else if (typeof data?.response === "string") text = data.response
-    else if (typeof data?.output === "string") text = data.output
-    else if (typeof data?.output_text === "string") text = data.output_text
-    else if (typeof data?.message?.content === "string") text = data.message.content
-    else if (typeof data?.result === "string") text = data.result
-    else if (typeof data?.text === "string") text = data.text
-    else if (typeof data?.answer === "string") text = data.answer
+  if (typeof data === "string") {
+    text = data
+  } else if (data && typeof data === "object" && !Array.isArray(data)) {
+    // Proxy-wrapped string from SSE assembly ({ content: string } as sole key)
+    if (typeof data.content === "string" && Object.keys(data).length === 1) {
+      text = data.content
+    } else if (Array.isArray(data.content)) {
+      // Anthropic Messages API shape
+      text = data.content
+        .filter((b: any) => b?.type === "text" && typeof b?.text === "string")
+        .map((b: any) => b.text)
+        .join("")
+    } else if (Array.isArray(data.candidates)) {
+      // Google Gemini shape (skip internal thinking parts when present)
+      const parts = data.candidates?.[0]?.content?.parts
+      if (Array.isArray(parts)) {
+        text = parts
+          .filter((p: any) => !p?.thought && typeof p?.text === "string")
+          .map((p: any) => p.text)
+          .join("")
+      }
+    } else if (
+      typeof data.text === "string" &&
+      ("generation_id" in data || "meta" in data || "response_id" in data)
+    ) {
+      // Cohere Chat shape
+      text = data.text
+    } else if (Array.isArray(data.choices)) {
+      // OpenAI-compatible Chat Completions shape.
+      // NEVER leak raw reasoning_content directly as final plain-text prose.
+      const choice = data.choices?.[0]?.message
+      if (typeof choice?.content === "string" && choice.content.trim()) {
+        text = choice.content
+      } else if (Array.isArray(choice?.content)) {
+        text = choice.content
+          .map((x: any) => (typeof x === "string" ? x : x?.type === "text" || !x?.type ? x?.text || "" : ""))
+          .join("")
+      } else if (jsonMode && typeof choice?.reasoning_content === "string") {
+        // Only salvage an explicitly fenced JSON block when jsonMode is requested
+        const fenced = choice.reasoning_content.match(/```json\s*([\s\S]*?)```/i)
+        if (fenced) text = fenced[1].trim()
+      }
+    } else if (typeof data.response === "string" && ("model" in data || "done" in data)) {
+      text = data.response
+    } else if (typeof data.output_text === "string" && ("id" in data || "model" in data)) {
+      text = data.output_text
+    } else if (typeof data.message?.content === "string" && ("model" in data || "done" in data)) {
+      text = data.message.content
+    } else if (config.provider === "cohere" && typeof data.message?.content?.[0]?.text === "string") {
+      text = data.message.content[0].text
+    }
   }
-  // Fallback terakhir: beberapa model/gateway mengembalikan hasil JSON final
-  // secara langsung (tanpa wrapper choices/message), mis. {companyName, ...}
-  // atau {overallScore, keywordMatch, ...}. Kalau objeknya bukan bentuk
-  // respons provider (tidak ada choices/content/candidates/message), stringify
-  // utuh sebagai teks agar extractJsonFromLLM bisa mem-parse-nya kembali.
+
+  // Fallback for gateways that already unwrapped final LLM JSON directly
+  // (only when the object does NOT match a real provider envelope shape).
   if ((!text || !text.trim()) && data && typeof data === "object" && !Array.isArray(data)) {
-    const providerKeys = ["choices", "content", "candidates", "message", "output", "result", "response", "answer", "output_text"]
-    const isProviderShape = providerKeys.some((k) => k in data)
-    if (!isProviderShape) {
+    if (!isProviderEnvelope(data as Record<string, unknown>)) {
       try { text = JSON.stringify(data) } catch {}
     }
   }
-  // Kalau masih kosong, bantu diagnose: jangan diam-diam return "" — infokan bentuk data mentah
+
   if (typeof text !== "string" || !text.trim()) {
     const rawHint = typeof data === "string"
       ? `(string, ${data.length} chars: ${data.slice(0, 80)})`
@@ -698,26 +827,169 @@ function normalizeAtsAnalysis(a: any, exclude?: Set<string>): ATSAnalysis {
       matched: !!k?.matched,
       matchScore: toNum(k?.matchScore),
     })).filter((k) => k.text),
-    suggestions: sanitizeKeywordList(a?.suggestions, undefined, 8),
+    suggestions: sanitizeSuggestions(a?.suggestions, 8),
     missingKeywords: sanitizeKeywordList(a?.missingKeywords, exclude, 12),
     matchedKeywords: sanitizeKeywordList(a?.matchedKeywords, exclude, 12),
   }
 }
 
+const MONTH_NAME_MAP: Record<string, string> = {
+  jan: "01", january: "01", januari: "01",
+  feb: "02", february: "02", februari: "02", peb: "02", pebruari: "02",
+  mar: "03", march: "03", maret: "03",
+  apr: "04", april: "04",
+  may: "05", mei: "05",
+  jun: "06", june: "06", juni: "06",
+  jul: "07", july: "07", juli: "07",
+  aug: "08", august: "08", agu: "08", agst: "08", agustus: "08",
+  sep: "09", sept: "09", september: "09",
+  oct: "10", october: "10", okt: "10", oktober: "10",
+  nov: "11", november: "11", nop: "11", nopember: "11",
+  dec: "12", december: "12", des: "12", desember: "12",
+}
+
+const CURRENT_DATE_RE = /^(?:present|current|now|ongoing|sekarang|saat ini|hingga kini|masih aktif)$/i
+
+function normalizeMonthNumber(raw: unknown): string {
+  const s = String(raw ?? "").trim().toLowerCase().replace(/\.$/, "")
+  if (!s) return ""
+  if (/^\d{1,2}$/.test(s)) {
+    const n = Number(s)
+    if (n >= 1 && n <= 12) return String(n).padStart(2, "0")
+  }
+  return MONTH_NAME_MAP[s] || ""
+}
+
+function normalizeDateField(raw: unknown): { value: string; isCurrent: boolean } {
+  const s = String(raw ?? "").trim()
+  if (!s) return { value: "", isCurrent: false }
+  if (CURRENT_DATE_RE.test(s)) return { value: "", isCurrent: true }
+
+  // YYYY-M, YYYY-MM, YYYY/M, YYYY.MM
+  const ym = s.match(/^((?:19|20)\d{2})[-/.](\d{1,2})(?:[-/.]\d{1,2})?$/)
+  if (ym) {
+    const m = normalizeMonthNumber(ym[2])
+    return { value: m ? `${ym[1]}-${m}` : ym[1], isCurrent: false }
+  }
+
+  // MM/YYYY or M-YYYY
+  const my = s.match(/^(\d{1,2})[-/.]((?:19|20)\d{2})$/)
+  if (my) {
+    const m = normalizeMonthNumber(my[1])
+    return { value: m ? `${my[2]}-${m}` : my[2], isCurrent: false }
+  }
+
+  // "Sep 2025", "Okt 2025", "September 2025", "15 Okt 2025"
+  const named = s.match(/(?:\b\d{1,2}\s+)?([a-zA-Z]+)\.?\s*,?\s*((?:19|20)\d{2})\b/)
+  if (named) {
+    const m = normalizeMonthNumber(named[1])
+    if (m) return { value: `${named[2]}-${m}`, isCurrent: false }
+  }
+
+  // "2025 Sep"
+  const revNamed = s.match(/\b((?:19|20)\d{2})\s+([a-zA-Z]+)\.?\b/)
+  if (revNamed) {
+    const m = normalizeMonthNumber(revNamed[2])
+    if (m) return { value: `${revNamed[1]}-${m}`, isCurrent: false }
+  }
+
+  // Plain 4-digit year
+  const y = s.match(/^((?:19|20)\d{2})$/)
+  if (y) return { value: y[1], isCurrent: false }
+
+  return { value: s, isCurrent: false }
+}
+
+function parseAwardMonthYear(a: any): { month: string; year: string } {
+  let month = normalizeMonthNumber(a?.month)
+  let year = String(a?.year ?? "").trim()
+  const yearMatch = year.match(/\b((?:19|20)\d{2})\b/)
+  year = yearMatch ? yearMatch[1] : ""
+
+  if ((!month || !year) && a?.date) {
+    const parsed = normalizeDateField(a.date).value
+    const ym = parsed.match(/^((?:19|20)\d{2})-(\d{2})$/)
+    if (ym) {
+      year = year || ym[1]
+      month = month || ym[2]
+    } else if (/^(?:19|20)\d{2}$/.test(parsed)) {
+      year = year || parsed
+    }
+  }
+  return { month, year }
+}
+
+function cleanPhoneField(raw: unknown): string {
+  return String(raw ?? "")
+    .trim()
+    .replace(/^(?:p|ph|phone|tel|telp|telepon|hp|wa|whatsapp|mobile)\s*[:.-]?\s*/i, "")
+    .trim()
+}
+
+function cleanGpaField(raw: unknown): string {
+  return String(raw ?? "")
+    .trim()
+    .replace(/^(?:gpa|ipk)\s*[:=-]?\s*/i, "")
+    .trim()
+}
+
+function cleanBulletDescription(raw: unknown): string {
+  const joined = Array.isArray(raw)
+    ? raw.map((x) => String(x ?? "")).join("\n")
+    : raw
+      ? String(raw)
+      : ""
+  if (!joined.trim()) return ""
+  return joined
+    .replace(/\r\n/g, "\n")
+    .split("\n")
+    .map((line) => line.trim().replace(/^[•●▪▸►\-*–—]\s+/, "").replace(/^[•●▪▸►]\s*/, "").trim())
+    .filter(Boolean)
+    .join("\n")
+}
+
+function normalizeTechnologies(raw: unknown): string[] {
+  if (Array.isArray(raw)) {
+    return raw
+      .flatMap((x) => String(x ?? "").split(/[,;]+/))
+      .map((s) => s.trim())
+      .filter(Boolean)
+  }
+  if (typeof raw === "string") {
+    return raw
+      .split(/[,;\n]+/)
+      .map((s) => s.trim())
+      .filter(Boolean)
+  }
+  return []
+}
+
+const PLACEHOLDER_URL_RE =
+  /^(?:portfolio\s*link|link\s*portofolio|project\s*link|link\s*proyek|github\s*link|linkedin\s*link|live\s*demo|demo\s*link|url|link|website|n\/a|none|-|—)$/i
+
+function cleanUrlField(raw: unknown): string {
+  const s = String(raw ?? "").trim()
+  if (!s || PLACEHOLDER_URL_RE.test(s)) return ""
+  // Reject multi-word label strings with no URL/domain characters
+  if (/\s/.test(s) && !/^https?:\/\//i.test(s)) return ""
+  return s
+}
+
 export function normalizeResumeData(r: any): ResumeData {
   const p = r?.personalInfo || {}
-  const legacyCerts: string[] = toArray<any>(r?.certifications).map((c) => typeof c === "string" ? c : String(c?.name || c?.title || "")).filter(Boolean)
-  const legacyAch: string[] = toArray<any>(r?.achievements).map((a) => typeof a === "string" ? a : String(a?.name || a?.title || a?.description || "")).filter(Boolean)
+  const legacyCerts: string[] = toArray<any>(r?.certifications).map((c) => typeof c === "string" ? c.trim() : String(c?.name || c?.title || "").trim()).filter(Boolean)
+  const legacyAch: string[] = toArray<any>(r?.achievements).map((a) => typeof a === "string" ? a.trim() : String(a?.name || a?.title || a?.description || "").trim()).filter(Boolean)
   const toAward = (a: any) => {
     if (typeof a === "string") {
       return { id: `aw_${Math.random().toString(36).slice(2, 8)}`, title: a.trim(), organizer: "", month: "", year: "" }
     }
+    const { month, year } = parseAwardMonthYear(a)
     return {
       id: a?.id || `aw_${Math.random().toString(36).slice(2, 8)}`,
       title: String(a?.title || a?.name || "").trim(),
       organizer: String(a?.organizer || a?.issuer || "").trim(),
-      year: String(a?.year || "").trim(),
-      month: String(a?.month || "").trim(),
+      year,
+      month,
     }
   }
   const rawAwards = toArray<any>(r?.awards)
@@ -736,20 +1008,20 @@ export function normalizeResumeData(r: any): ResumeData {
     if (typeof s === "string") {
       return {
         id: `sk_${Math.random().toString(36).slice(2, 8)}`,
-        name: s,
+        name: s.trim(),
         level: "intermediate" as const,
       }
     }
     return {
       id: s?.id || `sk_${Math.random().toString(36).slice(2, 8)}`,
-      name: String(s?.name || ""),
+      name: String(s?.name || "").trim(),
       level: ["beginner", "intermediate", "advanced", "expert"].includes(s?.level) ? s.level : "intermediate",
     }
   }).filter((s) => s.name)
   const groupsRaw = toArray<any>(r?.skillGroups)
   const skillGroups = groupsRaw.map((g: any) => {
     if (typeof g === "string") {
-      return { id: `sg_${Math.random().toString(36).slice(2, 8)}`, title: "", items: [g] }
+      return { id: `sg_${Math.random().toString(36).slice(2, 8)}`, title: "", items: [g.trim()].filter(Boolean) }
     }
     const items = Array.isArray(g?.items)
       ? g.items.map((x: any) => String(x ?? "").trim()).filter(Boolean)
@@ -758,7 +1030,7 @@ export function normalizeResumeData(r: any): ResumeData {
         : []
     return {
       id: g?.id || `sg_${Math.random().toString(36).slice(2, 8)}`,
-      title: String(g?.title || g?.category || g?.name || ""),
+      title: String(g?.title || g?.category || g?.name || "").trim(),
       items,
     }
   }).filter((g) => g.title || g.items.length > 0)
@@ -769,30 +1041,31 @@ export function normalizeResumeData(r: any): ResumeData {
       : []
   const education: ResumeEducation[] = toArray(r?.education).map((e: any) => ({
     id: e?.id || `edu_${Math.random().toString(36).slice(2, 8)}`,
-    institution: String(e?.institution || ""),
-    degree: String(e?.degree || ""),
-    field: String(e?.field || ""),
-    startDate: String(e?.startDate || ""),
-    endDate: String(e?.endDate || ""),
-    gpa: String(e?.gpa || ""),
+    institution: String(e?.institution || "").trim(),
+    degree: String(e?.degree || "").trim(),
+    field: String(e?.field || "").trim(),
+    startDate: normalizeDateField(e?.startDate).value,
+    endDate: normalizeDateField(e?.endDate).value,
+    gpa: cleanGpaField(e?.gpa),
     level: e?.level === "school" ? "school" : e?.level === "univ" ? "univ" : undefined,
-    thesisTitle: String(e?.thesisTitle || ""),
-    thesisDescription: String(e?.thesisDescription || ""),
-    researchTitle: String(e?.researchTitle || ""),
-    researchDescription: String(e?.researchDescription || ""),
+    thesisTitle: String(e?.thesisTitle || "").trim(),
+    thesisDescription: cleanBulletDescription(e?.thesisDescription),
+    researchTitle: String(e?.researchTitle || "").trim(),
+    researchDescription: cleanBulletDescription(e?.researchDescription),
   }))
   const research: ResumeResearch[] = toArray(r?.research).map((e: any) => {
-    const desc = Array.isArray(e?.description) ? e.description.join("\n") : (e?.description ? String(e.description) : "")
+    const startNorm = normalizeDateField(e?.startDate)
+    const endNorm = normalizeDateField(e?.endDate)
     return {
       id: e?.id || `rs_${Math.random().toString(36).slice(2, 8)}`,
-      title: String(e?.title || e?.name || ""),
-      status: String(e?.status || ""),
-      organization: String(e?.organization || e?.institution || e?.lab || ""),
-      location: String(e?.location || ""),
-      startDate: String(e?.startDate || ""),
-      endDate: String(e?.endDate || ""),
-      current: e?.current ?? false,
-      description: desc,
+      title: String(e?.title || e?.name || "").trim(),
+      status: String(e?.status || "").trim(),
+      organization: String(e?.organization || e?.institution || e?.lab || "").trim(),
+      location: String(e?.location || "").trim(),
+      startDate: startNorm.value,
+      endDate: endNorm.value,
+      current: Boolean(e?.current) || endNorm.isCurrent,
+      description: cleanBulletDescription(e?.description),
     }
   })
   // Migrasi sekali jalan: riset lama yang masih nempel di education dipindah
@@ -819,40 +1092,42 @@ export function normalizeResumeData(r: any): ResumeData {
   }
   return {
     personalInfo: {
-      fullName: String(p.fullName || r?.fullName || ""),
-      headline: String(p.headline || r?.headline || ""),
-      email: String(p.email || r?.email || ""),
-      phone: String(p.phone || r?.phone || ""),
-      location: String(p.location || r?.location || ""),
-      linkedin: String(p.linkedin || r?.linkedin || ""),
-      portfolio: String(p.portfolio || r?.portfolio || ""),
+      fullName: String(p.fullName || r?.fullName || "").trim(),
+      headline: String(p.headline || r?.headline || "").trim(),
+      email: String(p.email || r?.email || "").trim(),
+      phone: cleanPhoneField(p.phone || r?.phone),
+      location: String(p.location || r?.location || "").trim(),
+      linkedin: cleanUrlField(p.linkedin || r?.linkedin),
+      portfolio: cleanUrlField(p.portfolio || r?.portfolio),
       photo: p.photo ? String(p.photo) : undefined,
     },
-    summary: typeof r?.summary === "string" ? r.summary : (Array.isArray(r?.summary) ? r.summary.join("\n") : ""),
+    summary: typeof r?.summary === "string" ? r.summary.trim() : (Array.isArray(r?.summary) ? r.summary.join("\n").trim() : ""),
     experiences: toArray(r?.experiences).map((e: any) => {
-      const desc = Array.isArray(e?.description) ? e.description.join("\n") : (e?.description ? String(e.description) : "")
+      const startNorm = normalizeDateField(e?.startDate)
+      const endNorm = normalizeDateField(e?.endDate)
       return {
         id: e?.id || `exp_${Math.random().toString(36).slice(2, 8)}`,
-        company: String(e?.company || e?.organization || ""),
-        position: String(e?.position || e?.role || ""),
-        location: String(e?.location || ""),
-        startDate: String(e?.startDate || ""),
-        endDate: String(e?.endDate || ""),
-        current: e?.current ?? false,
-        description: desc,
+        company: String(e?.company || e?.organization || "").trim(),
+        position: String(e?.position || e?.role || "").trim(),
+        location: String(e?.location || "").trim(),
+        startDate: startNorm.value,
+        endDate: endNorm.value,
+        current: Boolean(e?.current) || endNorm.isCurrent,
+        description: cleanBulletDescription(e?.description),
       }
     }),
     organizations: toArray(r?.organizations).map((e: any) => {
-      const desc = Array.isArray(e?.description) ? e.description.join("\n") : (e?.description ? String(e.description) : "")
+      const startNorm = normalizeDateField(e?.startDate)
+      const endNorm = normalizeDateField(e?.endDate)
       return {
         id: e?.id || `org_${Math.random().toString(36).slice(2, 8)}`,
-        organization: String(e?.organization || e?.company || ""),
-        position: String(e?.position || e?.role || ""),
-        location: String(e?.location || ""),
-        startDate: String(e?.startDate || ""),
-        endDate: String(e?.endDate || ""),
-        current: e?.current ?? false,
-        description: desc,
+        organization: String(e?.organization || e?.company || "").trim(),
+        position: String(e?.position || e?.role || "").trim(),
+        location: String(e?.location || "").trim(),
+        startDate: startNorm.value,
+        endDate: endNorm.value,
+        current: Boolean(e?.current) || endNorm.isCurrent,
+        description: cleanBulletDescription(e?.description),
       }
     }),
     education,
@@ -863,7 +1138,7 @@ export function normalizeResumeData(r: any): ResumeData {
       if (typeof p === "string") {
         return {
           id: `proj_${Math.random().toString(36).slice(2, 8)}`,
-          name: p,
+          name: p.trim(),
           description: "",
           url: "",
           technologies: [],
@@ -871,21 +1146,29 @@ export function normalizeResumeData(r: any): ResumeData {
       }
       return {
         id: p?.id || `proj_${Math.random().toString(36).slice(2, 8)}`,
-        name: String(p?.name || ""),
-        description: Array.isArray(p?.description) ? p.description.join("\n") : String(p?.description || ""),
-        url: String(p?.url || ""),
-        technologies: Array.isArray(p?.technologies) ? p.technologies.map(String) : [],
+        name: String(p?.name || "").trim(),
+        description: cleanBulletDescription(p?.description),
+        url: cleanUrlField(p?.url),
+        technologies: normalizeTechnologies(p?.technologies),
       }
     }),
     certifications: legacyCerts,
     achievements: legacyAch,
     awards,
-    languages: toArray<any>(r?.languages).map((l) => typeof l === "string" ? l : String(l?.name || l?.language || "")).filter(Boolean),
+    languages: toArray<any>(r?.languages).map((l) => typeof l === "string" ? l.trim() : String(l?.name || l?.language || "").trim()).filter(Boolean),
   }
 }
 
-async function extractJsonFromLLM<T>(prompt: string, systemPrompt: string, config: ApiConfig): Promise<T> {
-  const rawResult = await callLLM(prompt, systemPrompt, config)
+async function extractJsonFromLLM<T>(
+  prompt: string,
+  systemPrompt: string,
+  config: ApiConfig,
+  options?: CallLLMOptions,
+): Promise<T> {
+  const rawResult = await callLLM(prompt, systemPrompt, config, {
+    ...options,
+    jsonMode: options?.jsonMode ?? true,
+  })
 
   // Strip reasoning / thought tags from reasoning models (e.g. DeepSeek R1, QwQ, etc.)
   const result = rawResult.replace(/<think>[\s\S]*?<\/think>/gi, "").trim()
@@ -970,6 +1253,25 @@ function parseJobFromUrl(url: string, title: string): { companyName: string; pos
   return { companyName, position }
 }
 
+const STRONG_JOB_SECTION_RE =
+  /(?:kualifikasi|persyaratan|tanggung\s+jawab|deskripsi\s+pekerjaan|key\s+requirements?|qualifications?|responsibilities|job\s+description|what\s+you(?:'ll|\s+will)\s+do|who\s+you\s+are|skills?\s+required|pengalaman\s+(?:kerja|minimal)|pendidikan\s+minimal)/gi
+
+const SECONDARY_JOB_SIGNAL_RE =
+  /(?:experience\s+(?:with|in)|proficient\s+in|bachelor|diploma|full[- ]time|contract|internship|magang|penempatan|salary|gaji|keterampilan|kemampuan|menguasai)/gi
+
+function hasRealJobContent(text: string): boolean {
+  const trimmed = text.trim()
+  if (trimmed.length < 250) return false
+  const strongMatches = new Set(
+    (trimmed.match(STRONG_JOB_SECTION_RE) || []).map((m) => m.toLowerCase().trim()),
+  )
+  if (strongMatches.size >= 2) return true
+  const secondaryMatches = new Set(
+    (trimmed.match(SECONDARY_JOB_SIGNAL_RE) || []).map((m) => m.toLowerCase().trim()),
+  )
+  return (strongMatches.size >= 1 && trimmed.length >= 350) || (strongMatches.size >= 1 && secondaryMatches.size >= 2)
+}
+
 export async function analyzeJobPosting(url: string): Promise<JobPosting & { rawText: string }> {
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
@@ -980,7 +1282,7 @@ export async function analyzeJobPosting(url: string): Promise<JobPosting & { raw
   let lastError = ""
   let blockedFromCrawl = false
 
-  // Step 1: Try to fetch URL content via multi-strategy crawler (direct -> reader render -> proxy mirror -> meta tags)
+  // Step 1: Fetch URL content via multi-strategy crawler
   try {
     const proxyRes = await fetch("/api/fetch-url", {
       method: "POST",
@@ -1005,8 +1307,8 @@ export async function analyzeJobPosting(url: string): Promise<JobPosting & { raw
     const host = (() => { try { return new URL(url).hostname } catch { return url } })()
     throw new Error(
       `Gagal mengambil isi lowongan dari ${host}${lastError ? ` (${lastError})` : ""}. ` +
-      `Situs ini memakai proteksi Cloudflare/bot yang memblokir akses otomatis dari semua strategi crawling. ` +
-      `Solusi pasti: buka lowongannya di browser, copy deskripsinya, lalu gunakan tab "Paste Teks".`
+      `Situs ini memakai proteksi Cloudflare/bot atau merender konten lewat JavaScript. ` +
+      `Solusi pasti: buka lowongannya di browser, salin deskripsinya, lalu gunakan tab "Tempel Teks".`,
     )
   }
 
@@ -1051,46 +1353,35 @@ export async function analyzeJobPosting(url: string): Promise<JobPosting & { raw
     }
   }
 
-  // Step 3: Try AI with page text (only if it looks like real job content)
-  const hasRealContent = pageText.length >= 200 && /(requirement|qualification|responsibilit|description|benefit|apply|job|kualifikasi|persyaratan|tanggung|deskripsi)/i.test(pageText)
-  let aiTried = false
+  // Step 3: Extract structured fields via AI ONLY when page text actually contains real job content
+  const { companyName: urlCompany, position: urlPosition } = parseJobFromUrl(url, pageTitle)
   let aiError: string | null = null
 
-  if (hasRealContent) {
-    aiTried = true
-    const systemPrompt = `Kamu asisten ekstraktor data lowongan. Output JSON saja.
-
-ATURAN:
-- Ekstrak semua field yang bisa kamu temukan dari teks.
-- Kalau satu field tidak ada di teks, isi string kosong "" atau array kosong [].
-- JANGAN mengarang data yang tidak ada di teks.
-- Pastikan output valid JSON murni, tanpa teks lain di luar JSON.`
-
-    const prompt = `Buat JSON dari teks lowongan berikut. Isi semua field yang ada di teks.
-
-URL: ${url}
-Judul: ${pageTitle}
-
-Fields: companyName, position, location, description, keyRequirements[], preferredQualifications[], responsibilities[], benefits[], jobStreams[{name, description, preferredBackgrounds[]}], educationRequirements[]
-
-TEKS:
-${pageText.slice(0, 24000)}`
+  if (hasRealJobContent(pageText)) {
+    const { systemPrompt, prompt } = buildJobExtractionPrompt({
+      rawText: pageText,
+      url,
+      pageTitle,
+    })
 
     try {
-      const parsed = await extractJsonFromLLM<Partial<JobPosting>>(prompt, systemPrompt, config)
+      const parsed = await extractJsonFromLLM<Partial<JobPosting>>(prompt, systemPrompt, config, {
+        temperature: 0.05,
+        jsonMode: true,
+      })
       return {
         url,
         source: detectJobSource(url),
-        companyName: parsed.companyName || "Unknown Company",
-        position: parsed.position || "Unknown Position",
+        companyName: parsed.companyName || urlCompany || "Unknown Company",
+        position: parsed.position || urlPosition || "Unknown Position",
         location: parsed.location || "",
         description: parsed.description || "",
-        keyRequirements: toArray<string>(parsed.keyRequirements),
-        preferredQualifications: toArray<string>(parsed.preferredQualifications),
-        responsibilities: toArray<string>(parsed.responsibilities),
-        benefits: toArray<string>(parsed.benefits),
+        keyRequirements: toArray<string>(parsed.keyRequirements).map(String).filter(Boolean),
+        preferredQualifications: toArray<string>(parsed.preferredQualifications).map(String).filter(Boolean),
+        responsibilities: toArray<string>(parsed.responsibilities).map(String).filter(Boolean),
+        benefits: toArray<string>(parsed.benefits).map(String).filter(Boolean),
         jobStreams: normalizeJobStreams(parsed.jobStreams),
-        educationRequirements: toArray<string>(parsed.educationRequirements),
+        educationRequirements: toArray<string>(parsed.educationRequirements).map(String).filter(Boolean),
         rawText: pageText.slice(0, 20000),
       }
     } catch (err: any) {
@@ -1098,50 +1389,25 @@ ${pageText.slice(0, 24000)}`
     }
   }
 
-  // Step 4: Fallback — heuristics from URL + title; AI only if Step 3 never ran
-  const { companyName: urlCompany, position: urlPosition } = parseJobFromUrl(url, pageTitle)
-
-  let parsed: Partial<JobPosting> = {}
-  if (!aiTried) {
-    const systemPrompt = "Kamu asisten ekstraktor data lowongan. Output JSON saja."
-    const prompt = `Buat JSON dari info lowongan berikut.
-
-URL: ${url}
-Judul halaman: ${pageTitle}
-
-Fields: companyName, position, location, description, keyRequirements[], preferredQualifications[], responsibilities[], benefits[], jobStreams[], educationRequirements[]
-
-Ekstrak dari URL dan judul halaman. Jika judul mengandung "|", bagian kiri biasanya posisi, bagian kanan perusahaan.`
-
-    try {
-      parsed = await extractJsonFromLLM<Partial<JobPosting>>(prompt, systemPrompt, config)
-    } catch (err: any) {
-      aiError = err?.message || "AI extraction failed"
-    }
-  }
-
-  // Jangan langsung gagal kalau AI extraction tidak sempurna. Kalau kita sudah
-  // punya teks halaman yang berguna, tetap kembalikan hasil parsial (company +
-  // position dari URL/judul + teks mentah sebagai deskripsi) supaya situs
-  // perusahaan/website lain tetap bisa dianalisis.
-  const usableText = pageText.trim().length >= 200
-  if (aiError && !parsed.companyName && !parsed.position && (!parsed.keyRequirements || parsed.keyRequirements.length === 0) && !usableText) {
-    throw new Error(`Gagal mengekstrak data lowongan via AI (${aiError}). Pastikan API Key aktif atau coba gunakan tab "Paste Teks".`)
+  // Deterministic URL/title fallback WITHOUT LLM fabrication: never invent
+  // requirements or responsibilities when the crawled page lacks real JD text.
+  if (aiError && !urlCompany && !urlPosition) {
+    throw new Error(`Gagal mengekstrak data lowongan via AI (${aiError}). Pastikan API Key aktif atau gunakan tab "Tempel Teks".`)
   }
 
   return {
     url,
     source: detectJobSource(url),
-    companyName: parsed.companyName || urlCompany || "Unknown Company",
-    position: parsed.position || urlPosition || "Unknown Position",
-    location: parsed.location || "",
-    description: parsed.description || (pageText ? pageText.slice(0, 1500) : ""),
-    keyRequirements: toArray<string>(parsed.keyRequirements),
-    preferredQualifications: toArray<string>(parsed.preferredQualifications),
-    responsibilities: toArray<string>(parsed.responsibilities),
-    benefits: toArray<string>(parsed.benefits),
-    jobStreams: normalizeJobStreams(parsed.jobStreams),
-    educationRequirements: toArray<string>(parsed.educationRequirements),
+    companyName: urlCompany || "Unknown Company",
+    position: urlPosition || "Unknown Position",
+    location: "",
+    description: "",
+    keyRequirements: [],
+    preferredQualifications: [],
+    responsibilities: [],
+    benefits: [],
+    jobStreams: [],
+    educationRequirements: [],
     rawText: pageText.slice(0, 20000),
   }
 }
@@ -1154,30 +1420,11 @@ export async function analyzeJobText(text: string): Promise<JobPosting & { rawTe
     throw new Error("Teks terlalu pendek.")
   }
 
-  const systemPrompt = "Kamu asisten ekstraktor data lowongan. Output JSON saja."
-
-  const prompt = `Buat JSON dari teks lowongan berikut. Isi semua field.
-
-Field: companyName, position, location, description, keyRequirements[], preferredQualifications[], responsibilities[], benefits[], jobStreams[{name, description, preferredBackgrounds[]}], educationRequirements[]
-
-Template:
-{
-  "companyName": "",
-  "position": "",
-  "location": "",
-  "description": "",
-  "keyRequirements": [],
-  "preferredQualifications": [],
-  "responsibilities": [],
-  "benefits": [],
-  "jobStreams": [],
-  "educationRequirements": []
-}
-
-TEKS:
-${text.slice(0, 24000)}`
-
-  const parsed = await extractJsonFromLLM<Partial<JobPosting>>(prompt, systemPrompt, config)
+  const { systemPrompt, prompt } = buildJobExtractionPrompt({ rawText: text })
+  const parsed = await extractJsonFromLLM<Partial<JobPosting>>(prompt, systemPrompt, config, {
+    temperature: 0.05,
+    jsonMode: true,
+  })
   return {
     url: "",
     source: "other" as const,
@@ -1185,12 +1432,12 @@ ${text.slice(0, 24000)}`
     position: parsed.position || "Unknown Position",
     location: parsed.location || "",
     description: parsed.description || text.slice(0, 1500),
-    keyRequirements: parsed.keyRequirements || [],
-    preferredQualifications: parsed.preferredQualifications || [],
-    responsibilities: parsed.responsibilities || [],
-    benefits: parsed.benefits || [],
+    keyRequirements: toArray<string>(parsed.keyRequirements).map(String).filter(Boolean),
+    preferredQualifications: toArray<string>(parsed.preferredQualifications).map(String).filter(Boolean),
+    responsibilities: toArray<string>(parsed.responsibilities).map(String).filter(Boolean),
+    benefits: toArray<string>(parsed.benefits).map(String).filter(Boolean),
     jobStreams: normalizeJobStreams(parsed.jobStreams),
-    educationRequirements: parsed.educationRequirements || [],
+    educationRequirements: toArray<string>(parsed.educationRequirements).map(String).filter(Boolean),
     rawText: text.slice(0, 20000),
   }
 }
@@ -1199,32 +1446,17 @@ export async function extractKeyPoints(jobPosting: JobPosting): Promise<{ critic
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
 
-  const systemPrompt = `Anda adalah analis resume ahli. Ekstrak key points dari deskripsi pekerjaan dan kategorikan.
-Gunakan HANYA informasi yang tersedia di teks lowongan - DILARANG mengarang atau menebak requirement yang tidak tertulis.
-Kembalikan JSON dengan format:
-{
-  "critical": ["wajib: skills, pengalaman, kualifikasi penting"],
-  "important": ["penting: items yang hampir wajib"],
-  "niceToHave": ["nilai tambah: preferred items"]
-}`
-
-  const prompt = `Ekstrak dan kategorikan key requirements dari lowongan ini:
-Perusahaan: ${jobPosting.companyName}
-Posisi: ${jobPosting.position}
-Deskripsi: ${jobPosting.description}
-Key Requirements: ${toArray<string>(jobPosting.keyRequirements).join(", ")}
-Preferred Qualifications: ${toArray<string>(jobPosting.preferredQualifications).join(", ")}
-Responsibilities: ${toArray<string>(jobPosting.responsibilities).join(", ")}
-Benefits: ${toArray<string>(jobPosting.benefits).join(", ")}
-Education Requirements: ${toArray<string>(jobPosting.educationRequirements).join(", ")}
-Streams: ${toArray<any>(jobPosting.jobStreams).map((s: any) => s?.name || "").filter(Boolean).join(", ")}
-Kategorikan setiap requirement sebagai critical (wajib), important (penting), atau niceToHave (nilai tambah).`
-
-  const result = await extractJsonFromLLM<{ critical?: string[]; important?: string[]; niceToHave?: string[] }>(prompt, systemPrompt, config)
+  const { systemPrompt, prompt } = buildKeyPointsPrompt(jobPosting)
+  const result = await extractJsonFromLLM<{ critical?: string[]; important?: string[]; niceToHave?: string[] }>(
+    prompt,
+    systemPrompt,
+    config,
+    { temperature: 0.05, jsonMode: true },
+  )
   return {
-    critical: Array.isArray(result?.critical) ? result.critical : [],
-    important: Array.isArray(result?.important) ? result.important : [],
-    niceToHave: Array.isArray(result?.niceToHave) ? result.niceToHave : [],
+    critical: toArray<string>(result?.critical).map(String).filter(Boolean),
+    important: toArray<string>(result?.important).map(String).filter(Boolean),
+    niceToHave: toArray<string>(result?.niceToHave).map(String).filter(Boolean),
   }
 }
 
@@ -1232,73 +1464,35 @@ export async function analyzeATS(resume: ResumeData, jobPosting: JobPosting, lan
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
 
-  const langSystem = lang === "en"
-    ? "Respond and write suggestions in ENGLISH (professional business tone)."
-    : "Respond and write suggestions in INDONESIAN (professional tone)."
-
-  const systemPrompt = `Anda adalah HR professional yang menilai resume dengan sistem skoring ATS yang AKURAT dan JUJUR - bukan tebakan. ${langSystem}
-Kembalikan JSON dengan format:{
-  "overallScore": 0-100,
-  "keywordMatch": 0-100,
-  "formatScore": 0-100,
-  "sectionScore": 0-100,
-  "lengthScore": 0-100,
-  "keyPoints": [{"text": "key point", "importance": "critical|important|nice-to-have", "matched": true/false, "matchScore": 0-100}],
-  "suggestions": ["saran 1", "saran 2"],
-  "missingKeywords": ["keyword hilang 1"],
-  "matchedKeywords": ["keyword cocok 1"]
-}
-
-ATURAN KERAS (WAJIB):
-- Penilaian metrik berbasis pada 3 hal: (a) deskripsi lowongan, (b) data yang diinput user, (c) optimasi yang dilakukan.
-- JANGAN menambah pengalaman, perusahaan, skill, atau pencapaian yang tidak ada di resume asli. DILARANG mengarang/mengada-ada (hallucination).
-- missingKeywords & matchedKeywords HANYA skill konkret/tools/sertifikasi yang BENAR-BENAR tertulis di data. DILARANG nama perusahaan, lokasi, kata umum, angka, tahun, gaji.
-- Jangan paksa keyword demi skor 100% jika memang tidak relevan dengan pengalaman user yang sebenarnya.
-- Skor keyPoints harus jujur mencerminkan kecocokan nyata.
-- Saran harus spesifik, realistis, dan bisa diterapkan user berdasarkan data yang dimilikinya.`
-
-  const prompt = `Analisis resume berikut terhadap lowongan pekerjaan.
-
-LOWONGAN:
-Perusahaan: ${jobPosting.companyName}
-Posisi: ${jobPosting.position}
-Deskripsi: ${jobPosting.description}
-Key Requirements: ${toArray<string>(jobPosting.keyRequirements).join(", ")}
-Preferred: ${toArray<string>(jobPosting.preferredQualifications).join(", ")}
-
-RESUME:
-${JSON.stringify(resume, null, 2)}
-
-PENTING:
-- Nilai resume apa adanya berdasarkan data yang ada.
-- Jangan mengarang pengalaman baru yang tidak dimiliki user.
-- Saran harus spesifik dan realistis berdasarkan data yang dimiliki user.`
+  const exclude = excludeTerms(jobPosting)
+  const baseline = computeDeterministicAts(resume, jobPosting, lang)
+  const { systemPrompt, prompt } = buildAtsAnalysisPrompt(resume, jobPosting, lang, baseline)
 
   let parsed: any = null
   try {
-    parsed = await extractJsonFromLLM<Partial<ATSAnalysis>>(prompt, systemPrompt, config)
-  } catch (err: any) {
-    // LLM gagal total (respons kosong/parse gagal): jatuh ke skor deterministik
-    // lokal supaya fitur tetap memberi hasil, bukan error user-visible.
-    const fallback = computeDeterministicAts(resume, jobPosting)
-    return normalizeAtsAnalysis(fallback, excludeTerms(jobPosting))
+    parsed = await extractJsonFromLLM<Partial<ATSAnalysis>>(prompt, systemPrompt, config, {
+      temperature: 0.1,
+      jsonMode: true,
+    })
+  } catch {
+    return verifyAtsAnalysisAgainstSource(baseline, resume, jobPosting)
   }
-  // Beberapa model membungkus hasilnya di dalam key "analysis" / "result"/"data"
-  const unwrapped = parsed?.analysis && typeof parsed.analysis === "object" ? parsed.analysis : parsed?.result && typeof parsed.result === "object" ? parsed.result : parsed?.data && typeof parsed.data === "object" ? parsed.data : parsed
-  let host = ""
-  try { host = jobPosting.url ? new URL(jobPosting.url).hostname : "" } catch {}
-  const exclude = buildExclusionTerms(jobPosting.companyName, jobPosting.location, host)
-  const analysis = normalizeAtsAnalysis(unwrapped, exclude)
-  // Blending: skor LLM divalidasi dengan baseline deterministik lokal. Kalau
-  // LLM kasih 0 untuk semua (gagal menghitung), pakai baseline; kalau normal,
-  // tetap pakai skor LLM yang lebih kontekstual.
-  return blendWithDeterministic(analysis, resume, jobPosting)
+
+  const unwrapped =
+    parsed?.analysis && typeof parsed.analysis === "object"
+      ? parsed.analysis
+      : parsed?.result && typeof parsed.result === "object"
+        ? parsed.result
+        : parsed?.data && typeof parsed.data === "object"
+          ? parsed.data
+          : parsed
+
+  const normalized = normalizeAtsAnalysis(unwrapped, exclude)
+  const verified = verifyAtsAnalysisAgainstSource(normalized, resume, jobPosting)
+  return blendWithDeterministic(verified, baseline, resume, jobPosting)
 }
 
 // ---------- Deterministic ATS baseline (tanpa LLM) ----------
-// Skor matematika murni dari isi resume vs lowongan: keyword overlap,
-// kelengkapan section, panjang. Menjadi jaring pengaman saat LLM gagal,
-// dan validasi kalau skor LLM tidak masuk akal.
 
 function excludeTerms(jobPosting: JobPosting): Set<string> {
   let host = ""
@@ -1311,326 +1505,286 @@ function clampScore(v: unknown): number {
   return Math.max(0, Math.min(100, Math.round(n)))
 }
 
-function computeDeterministicAts(resume: ResumeData, jobPosting: JobPosting): Partial<ATSAnalysis> {
-  // Keyword dari lowongan: gabung requirement + preferred + deskripsi penting
-  const jobText = [
-    ...toArray<string>(jobPosting.keyRequirements),
-    ...toArray<string>(jobPosting.preferredQualifications),
-    jobPosting.description,
-  ].join(" ").toLowerCase()
-  const resumeText = [
-    resume.personalInfo.headline ?? "",
-    resume.summary,
-    ...resume.experiences.flatMap((e) => [e.position, e.company, e.description]),
-    ...(resume.organizations ?? []).flatMap((o) => [o.position, o.organization, o.description]),
-    ...(resume.research ?? []).flatMap((x) => [x.title, x.status, x.organization, x.description]),
-    ...resume.education.map((e) => `${e.degree} ${e.field} ${e.institution} ${e.thesisTitle ?? ""} ${e.thesisDescription ?? ""} ${e.researchTitle ?? ""} ${e.researchDescription ?? ""}`),
-    ...resume.skills.map((s) => s.name),
-    ...(resume.skillGroups ?? []).flatMap((g) => [g.title, ...g.items]),
-    ...resume.projects.map((p) => `${p.name} ${p.description} ${p.technologies.join(" ")}`),
-    ...resume.certifications,
-    ...resume.achievements,
-    ...(resume.awards ?? []).map((a: any) => typeof a === "string" ? a : `${a?.title ?? ""} ${a?.organizer ?? ""} ${a?.year ?? ""}`),
-  ].join(" ").toLowerCase()
+function computeDeterministicAts(resume: ResumeData, jobPosting: JobPosting, lang: "id" | "en" = "id"): ATSAnalysis {
+  const exclude = excludeTerms(jobPosting)
+  const resumeText = flattenResumeText(resume)
+  const jobText = flattenJobText(jobPosting)
 
-  const extractKeywords = (text: string): Set<string> => {
-    const tokens = text.split(/[^a-z0-9+#.]+/).filter((t) => t.length >= 2 && !/^\d+$/.test(t))
-    return new Set(tokens)
-  }
-  const jobKw = extractKeywords(jobText)
-  const resumeKw = extractKeywords(resumeText)
-  let overlap = 0
-  jobKw.forEach((kw) => { if (resumeKw.has(kw)) overlap++ })
-  const keywordMatch = jobKw.size > 0 ? clampScore((overlap / jobKw.size) * 100 * 2) : 0 // x2 karena resume butuh tidak 100% keyword utk layak
+  const resumeTokenSet = new Set(extractMeaningfulTokens(resumeText))
+  const jobKeywords = extractDistinctKeywords(jobText, exclude, 30)
 
-  // Section completeness: contact (nama+email), summary, experience, education, skills
-  const hasSkills = resume.skills.length > 0 || (resume.skillGroups ?? []).some((g) => g.items.length > 0)
+  const matchedKeywords = jobKeywords.filter((kw) => resumeTokenSet.has(kw))
+  const missingKeywords = jobKeywords.filter((kw) => !resumeTokenSet.has(kw))
+  const keywordMatch =
+    jobKeywords.length > 0
+      ? clampScore((matchedKeywords.length / jobKeywords.length) * 100)
+      : 0
+
+  const hasSkills =
+    (resume.skills?.length || 0) > 0 ||
+    (resume.skillGroups || []).some((g) => (g.items?.length || 0) > 0)
   const sections = [
-    !!resume.personalInfo.fullName && !!resume.personalInfo.email,
-    !!resume.summary.trim(),
-    resume.experiences.length > 0,
-    resume.education.length > 0,
+    !!resume.personalInfo.fullName?.trim() && !!resume.personalInfo.email?.trim(),
+    !!resume.summary?.trim(),
+    (resume.experiences?.length || 0) > 0 || (resume.projects?.length || 0) > 0,
+    (resume.education?.length || 0) > 0,
     hasSkills,
   ]
   const sectionScore = clampScore((sections.filter(Boolean).length / sections.length) * 100)
 
-  // Format: kelengkapan data tiap pengalaman (posisi, perusahaan, tanggal, deskripsi)
-  const expFields = resume.experiences.flatMap((e) => [
-    !!e.position, !!e.company, !!(e.startDate || e.current), !!e.description.trim(),
+  const expFields = (resume.experiences || []).flatMap((e) => [
+    !!e.position?.trim(),
+    !!e.company?.trim(),
+    !!(e.startDate?.trim() || e.current),
+    !!e.description?.trim(),
   ])
   const formatScore = expFields.length > 0
     ? clampScore((expFields.filter(Boolean).length / expFields.length) * 100)
-    : 50
+    : 55
 
-  // Length: total kata, ideal 250-800 kata untuk 1-2 halaman
   const wordCount = resumeText.split(/\s+/).filter(Boolean).length
-  const lengthScore = wordCount === 0 ? 0 : wordCount < 150 ? clampScore(wordCount / 150 * 60) : wordCount <= 800 ? 100 : clampScore(Math.max(40, 100 - (wordCount - 800) / 20))
+  const lengthScore =
+    wordCount === 0
+      ? 0
+      : wordCount < 200
+        ? clampScore((wordCount / 200) * 75)
+        : wordCount <= 800
+          ? 100
+          : clampScore(Math.max(45, 100 - (wordCount - 800) / 18))
 
-  const overall = clampScore(keywordMatch * 0.45 + sectionScore * 0.25 + formatScore * 0.2 + lengthScore * 0.1)
+  const overallScore = clampScore(
+    keywordMatch * 0.45 + sectionScore * 0.25 + formatScore * 0.20 + lengthScore * 0.10,
+  )
+
+  const hasMetrics = /\d+(?:[.,]\d+)?\s*(?:%|x|\+|k\b|m\b|rb|ribu|jt|juta|jam|hari|menit|minggu|bulan|orang|klien|cabang|dokumen|proyek|users|clients)/i.test(
+    [
+      ...(resume.experiences || []).map((e) => e.description),
+      ...(resume.projects || []).map((p) => p.description),
+    ].join(" "),
+  )
+
+  const suggestions: string[] = []
+  if (missingKeywords.length > 0) {
+    suggestions.push(
+      lang === "en"
+        ? `Surface matching skills already in your background from these job terms: ${missingKeywords.slice(0, 5).join(", ")}.`
+        : `Tampilkan kata kunci lowongan berikut hanya jika memang sesuai pengalaman aslimu: ${missingKeywords.slice(0, 5).join(", ")}.`,
+    )
+  }
+  if (!resume.summary?.trim()) {
+    suggestions.push(
+      lang === "en"
+        ? "Add a concise 2-3 sentence summary stating your actual role background and core tools."
+        : "Tambahkan ringkasan profil 2-3 kalimat yang menyebut latar belakang nyata dan keahlian utama.",
+    )
+  }
+  if (!hasMetrics && (resume.experiences?.length || 0) > 0) {
+    suggestions.push(
+      lang === "en"
+        ? "Add real scope, volume, or measurable outcomes to experience bullets where available."
+        : "Lengkapi poin pengalaman dengan skala kerja, volume, atau hasil nyata yang bisa dipertanggungjawabkan.",
+    )
+  }
+  if (wordCount > 0 && wordCount < 200) {
+    suggestions.push(
+      lang === "en"
+        ? "Your CV is currently brief; expand concrete responsibilities and tools used in your main roles."
+        : "Isi CV masih terlalu singkat; jabarkan tugas konkret dan alat kerja yang dipakai pada pengalaman utama.",
+    )
+  } else if (wordCount > 900) {
+    suggestions.push(
+      lang === "en"
+        ? "Trim older or less relevant bullets so recruiters can scan your key fit within 1-2 pages."
+        : "Ringkas poin yang kurang relevan dengan lowongan agar CV tetap padat dalam 1-2 halaman.",
+    )
+  }
+
+  const keyPoints = toArray<string>(jobPosting.keyRequirements).slice(0, 8).map((req, i) => {
+    const reqTokens = extractMeaningfulTokens(req, exclude)
+    const hits = reqTokens.filter((t) => resumeTokenSet.has(t)).length
+    const score = reqTokens.length > 0 ? clampScore((hits / reqTokens.length) * 100) : 0
+    return {
+      text: req,
+      importance: (i < 3 ? "critical" : i % 2 === 1 ? "important" : "nice-to-have") as "critical" | "important" | "nice-to-have",
+      matched: score >= 50,
+      matchScore: score,
+    }
+  })
+
   return {
-    overallScore: overall,
+    overallScore,
     keywordMatch,
     formatScore,
     sectionScore,
     lengthScore,
+    keyPoints,
+    suggestions,
+    matchedKeywords: matchedKeywords.slice(0, 12),
+    missingKeywords: missingKeywords.slice(0, 12),
   }
 }
 
-// Validasi skor LLM dengan baseline deterministik. Kalau LLM kasih 0 semua
-// (gagal menghitung), ganti dengan baseline. Kalau skor tidak logis (overall
-// sangat jauh dari komponen), blend secara lembut.
-function blendWithDeterministic(analysis: ATSAnalysis, resume: ResumeData, jobPosting: JobPosting): ATSAnalysis {
-  const baseline = computeDeterministicAts(resume, jobPosting)
-  const scores = [analysis.overallScore, analysis.keywordMatch, analysis.formatScore, analysis.sectionScore, analysis.lengthScore]
-  const allZero = scores.every((s) => s === 0)
-  if (allZero) {
-    return { ...analysis, ...baseline }
+function blendWithDeterministic(
+  analysis: ATSAnalysis,
+  baseline: ATSAnalysis,
+  resume: ResumeData,
+  jobPosting: JobPosting,
+): ATSAnalysis {
+  const scores = [
+    analysis.overallScore,
+    analysis.keywordMatch,
+    analysis.formatScore,
+    analysis.sectionScore,
+    analysis.lengthScore,
+  ]
+  if (scores.every((s) => s === 0)) {
+    return verifyAtsAnalysisAgainstSource(
+      {
+        ...analysis,
+        overallScore: baseline.overallScore,
+        keywordMatch: baseline.keywordMatch,
+        formatScore: baseline.formatScore,
+        sectionScore: baseline.sectionScore,
+        lengthScore: baseline.lengthScore,
+        matchedKeywords: analysis.matchedKeywords.length > 0 ? analysis.matchedKeywords : baseline.matchedKeywords,
+        missingKeywords: analysis.missingKeywords.length > 0 ? analysis.missingKeywords : baseline.missingKeywords,
+        suggestions: analysis.suggestions.length > 0 ? analysis.suggestions : baseline.suggestions,
+        keyPoints: analysis.keyPoints.length > 0 ? analysis.keyPoints : baseline.keyPoints,
+      },
+      resume,
+      jobPosting,
+    )
   }
-  return analysis
+
+  // Repair individual impossible zero sub-scores when deterministic baseline is clearly positive
+  const keywordMatch = analysis.keywordMatch === 0 && baseline.keywordMatch >= 20 ? baseline.keywordMatch : analysis.keywordMatch
+  const sectionScore = analysis.sectionScore === 0 && baseline.sectionScore >= 20 ? baseline.sectionScore : analysis.sectionScore
+  const formatScore = analysis.formatScore === 0 && baseline.formatScore >= 20 ? baseline.formatScore : analysis.formatScore
+  const lengthScore = analysis.lengthScore === 0 && baseline.lengthScore >= 20 ? baseline.lengthScore : analysis.lengthScore
+
+  const matchedKeywords = analysis.matchedKeywords.length > 0 ? analysis.matchedKeywords : baseline.matchedKeywords
+  const missingKeywords = analysis.missingKeywords.length > 0 ? analysis.missingKeywords : baseline.missingKeywords
+  const suggestions = analysis.suggestions.length > 0 ? analysis.suggestions : baseline.suggestions
+  const keyPoints = analysis.keyPoints.length > 0 ? analysis.keyPoints : baseline.keyPoints
+
+  const repaired: ATSAnalysis = {
+    ...analysis,
+    keywordMatch,
+    sectionScore,
+    formatScore,
+    lengthScore,
+    matchedKeywords,
+    missingKeywords,
+    suggestions,
+    keyPoints,
+  }
+  return verifyAtsAnalysisAgainstSource(repaired, resume, jobPosting)
 }
 
 export async function translateResume(resume: ResumeData, targetLang: "id" | "en"): Promise<ResumeData> {
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
 
-  const langName = targetLang === "en" ? "English" : "Indonesian"
-  const systemPrompt = `Anda adalah penerjemah resume profesional. Terjemahkan resume ke ${langName} tanpa mengubah struktur dan data fakta.
-Kembalikan JSON dengan struktur PERSIS sama seperti input.
-JANGAN mengubah: nama, angka, tanggal, institusi, perusahaan, link URL, skill teknis yang umumnya tetap bahasa Inggris.
-Gunakan istilah profesional yang wajar.`
-
-  const prompt = `Terjemahkan resume berikut ke bahasa ${langName}:
-${JSON.stringify(resume, null, 2)}
-
-Kembalikan JSON dengan struktur sama persis seperti input.`
-
-  const parsed = await extractJsonFromLLM<Partial<ResumeData>>(prompt, systemPrompt, config)
-  return normalizeResumeData(parsed)
+  const { systemPrompt, prompt } = buildTranslateResumePrompt(resume, targetLang)
+  const parsed = await extractJsonFromLLM<Partial<ResumeData>>(prompt, systemPrompt, config, {
+    temperature: 0.15,
+    jsonMode: true,
+  })
+  return preserveTranslationImmutableFields(resume, normalizeResumeData(parsed))
 }
 
-export async function optimizeResumeContent(resume: ResumeData, jobPosting: JobPosting, keyPoints: string[], lang: "id" | "en" = "id"): Promise<{ optimized: ResumeData; changes: string[] }> {
+export async function optimizeResumeContent(
+  resume: ResumeData,
+  jobPosting: JobPosting,
+  keyPoints: string[],
+  lang: "id" | "en" = "id",
+  gapKeywords?: string[],
+): Promise<{ optimized: ResumeData; changes: string[] }> {
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
 
-  const systemPrompt = lang === "en"
-    ? "You are a resume ARRANGER, not a rewriter. Reorder and lightly rephrase the user's EXISTING resume to match the job posting. Return JSON. FORBIDDEN: adding/removing/changing any fact (companies, positions, dates, schools, skills, projects, awards). Only the summary and item descriptions may be reworded, and item order may change. NEVER fabricate data. Respond in ENGLISH."
-    : "Anda adalah PENYUSUN resume, bukan penulis ulang. Susun ulang dan sentuh ringan redaksi resume YANG SUDAH ADA agar cocok dengan lowongan. Kembalikan JSON. DILARANG: menambah/menghapus/mengubah fakta apa pun (perusahaan, posisi, tanggal, institusi, skill, proyek, awards). Yang boleh berubah hanya ringkasan, deskripsi item, dan URUTAN item. JANGAN mengarang data. Respond in INDONESIAN."
-
-  const prompt = `Susun ulang (BUKAN tulis ulang) resume ini agar cocok dengan lowongan. Tugasmu menyusun, bukan mengarang:
-1. WAJIB pertahankan SEMUA entri asli: jumlah pengalaman, organisasi, pendidikan, riset, proyek, skill, awards, bahasa harus SAMA PERSIS. Dilarang menambah atau menghapus entri.
-2. DILARANG mengubah fakta: nama perusahaan, posisi, lokasi, tanggal, institusi, gelar, IPK, nama skill, nama proyek, URL, teknologi, awards, bahasa.
-3. Yang BOLEH: (a) ringkasan ditulis ulang menonjolkan relevansi dengan posisi; (b) deskripsi pengalaman/organisasi/proyek/thesis/riset diperbaiki redaksinya (grammar, action verbs, angka yang SUDAH ADA dipertahankan); (c) keyword lowongan disisipkan HANYA bila relevan dengan pekerjaan user yang sebenarnya; (d) URUTAN bullet/skill diubah sesuai prioritas kecocokan.
-4. Jika keyword lowongan tidak cocok dengan pengalaman user, JANGAN dipaksakan — biarkan apa adanya.
-
-Kembalikan JSON dengan format:
-{
-  "optimized": { struktur resume persis seperti input, konten sudah dioptimalkan },
-  "changes": ["deskripsi ringkas perubahan yang dilakukan, item per item"]
-}
-
-Key requirements: ${keyPoints.join(", ")}
-RESUME INPUT: ${JSON.stringify(resume, null, 2)}
-LOWONGAN: ${JSON.stringify(jobPosting, null, 2)}`
-
-  const parsed = await extractJsonFromLLM<{ optimized?: any; changes?: string[] }>(prompt, systemPrompt, config)
-  return {
-    optimized: preserveOriginalFacts(resume, normalizeResumeData(parsed?.optimized)),
-    changes: toArray<string>(parsed?.changes).map(String).filter(Boolean),
-  }
-}
-
-// Pengaman keras anti-fabrikasi: optimasi hanya boleh MENYUSUN ULANG &
-// memperbaiki redaksi, tidak boleh menambah/menghapus/mengubah FAKTA.
-// - Entri yang dihilangkan LLM dikembalikan dari aslinya.
-// - Field fakta (perusahaan, posisi, tanggal, institusi, gelar, nama skill,
-//   nama proyek, URL, teknologi, awards, bahasa) dikunci dari data asli.
-// - Yang boleh berubah: ringkasan, deskripsi pengalaman/organisasi/proyek,
-//   deskripsi thesis/riset, dan URUTAN item (diurutkan ulang sesuai hasil LLM).
-export function preserveOriginalFacts(original: ResumeData, optimized: ResumeData): ResumeData {
-  const byId = <T extends { id: string }>(list: T[]): Map<string, T> =>
-    new Map(list.map((x) => [x.id, x]))
-
-  const origExp = byId(original.experiences)
-  const experiences = [
-    ...optimized.experiences
-      .filter((e) => origExp.has(e.id))
-      .map((e) => {
-        const o = origExp.get(e.id)!
-        return { ...e, company: o.company, position: o.position, location: o.location, startDate: o.startDate, endDate: o.endDate, current: o.current }
-      }),
-    ...original.experiences.filter((e) => !optimized.experiences.some((x) => x.id === e.id)),
-  ]
-
-  const origOrg = byId(original.organizations ?? [])
-  const organizations = [
-    ...(optimized.organizations ?? [])
-      .filter((o) => origOrg.has(o.id))
-      .map((o) => {
-        const orig = origOrg.get(o.id)!
-        return { ...o, organization: orig.organization, position: orig.position, location: orig.location, startDate: orig.startDate, endDate: orig.endDate, current: orig.current }
-      }),
-    ...(original.organizations ?? []).filter((o) => !(optimized.organizations ?? []).some((x) => x.id === o.id)),
-  ]
-
-  const origRes = byId(original.research ?? [])
-  const research = [
-    ...(optimized.research ?? [])
-      .filter((x) => origRes.has(x.id))
-      .map((x) => {
-        const o = origRes.get(x.id)!
-        return { ...x, title: o.title, status: o.status, organization: o.organization, location: o.location, startDate: o.startDate, endDate: o.endDate, current: o.current }
-      }),
-    ...(original.research ?? []).filter((x) => !(optimized.research ?? []).some((y) => y.id === x.id)),
-  ]
-
-  const origEdu = byId(original.education)
-  const education = [
-    ...optimized.education
-      .filter((e) => origEdu.has(e.id))
-      .map((e) => {
-        const o = origEdu.get(e.id)!
-        return { ...e, institution: o.institution, degree: o.degree, field: o.field, startDate: o.startDate, endDate: o.endDate, gpa: o.gpa, level: o.level, thesisTitle: o.thesisTitle, researchTitle: o.researchTitle }
-      }),
-    ...original.education.filter((e) => !optimized.education.some((x) => x.id === e.id)),
-  ]
-
-  // Skill: nama item harus subset dari aslinya (judul grup boleh baru).
-  const origNames = new Set([
-    ...original.skills.map((s) => s.name.trim().toLowerCase()),
-    ...(original.skillGroups ?? []).flatMap((g) => g.items.map((x) => x.trim().toLowerCase())),
-  ])
-  const skillGroups = (optimized.skillGroups ?? [])
-    .map((g) => ({ ...g, items: g.items.filter((x) => origNames.has(x.trim().toLowerCase())) }))
-    .filter((g) => g.title.trim() || g.items.length > 0)
-  const skills = optimized.skills.filter((s) => origNames.has(s.name.trim().toLowerCase()))
-
-  const origProj = byId(original.projects)
-  const projects = [
-    ...optimized.projects
-      .filter((p) => origProj.has(p.id))
-      .map((p) => {
-        const o = origProj.get(p.id)!
-        return { ...p, name: o.name, url: o.url, technologies: o.technologies }
-      }),
-    ...original.projects.filter((p) => !optimized.projects.some((x) => x.id === p.id)),
-  ]
-
-  // Awards & bahasa: hanya yang sudah ada di aslinya (tidak boleh nambah).
-  // Award dikenali dari id-nya; fakta (title/organizer/year) dikunci dari aslinya.
-  const normAward = (a: any) => {
-    if (typeof a === "string") return { id: a, title: a.trim(), organizer: "", year: "" }
-    return {
-      id: String(a?.id ?? ""),
-      title: String(a?.title ?? a?.name ?? "").trim(),
-      organizer: String(a?.organizer ?? "").trim(),
-      year: String(a?.year ?? "").trim(),
-    }
-  }
-  const origAwardById = new Map(original.awards.map((a) => [a.id, a]))
-  const keptIds = new Set(
-    (optimized.awards ?? []).map(normAward).filter((a) => a.title && origAwardById.has(a.id)).map((a) => a.id)
+  const { systemPrompt, prompt } = buildOptimizeResumePrompt(resume, jobPosting, keyPoints, lang, gapKeywords)
+  const parsed = await extractJsonFromLLM<{ optimized?: any; changes?: string[] }>(prompt, systemPrompt, config, {
+    temperature: 0.2,
+    jsonMode: true,
+  })
+  const { resume: safeResume, guardedWarnings } = preserveOriginalFacts(
+    resume,
+    normalizeResumeData(parsed?.optimized),
   )
-  // Urutan hasil LLM dipertahankan, tapi isi tiap item dikunci dari aslinya.
-  const fullAwards = keptIds.size === 0
-    ? original.awards
-    : (optimized.awards ?? []).map(normAward).filter((a) => keptIds.has(a.id)).map((a) => origAwardById.get(a.id)!)
-  const origCerts = new Set(original.certifications.map((x) => x.trim().toLowerCase()))
-  const certifications = (optimized.certifications ?? []).filter((c) => origCerts.has(String(c).trim().toLowerCase()))
-  const fullCerts = certifications.length > 0 ? certifications : original.certifications
-  const origLang = new Set(original.languages.map((x) => x.trim().toLowerCase()))
-  const languages = optimized.languages.filter((l) => origLang.has(l.trim().toLowerCase()))
-
+  if (guardedWarnings.length > 0) {
+    console.info("[guardrails] Reverted ungrounded optimizer edits:", guardedWarnings)
+  }
   return {
-    ...optimized,
-    personalInfo: { ...optimized.personalInfo, fullName: original.personalInfo.fullName, email: original.personalInfo.email, phone: original.personalInfo.phone, linkedin: original.personalInfo.linkedin, portfolio: original.personalInfo.portfolio, photo: original.personalInfo.photo },
-    experiences,
-    organizations,
-    education,
-    research,
-    skills: skills.length > 0 ? skills : original.skills,
-    skillGroups: skillGroups.length > 0 ? skillGroups : original.skillGroups,
-    projects,
-    certifications: fullCerts,
-    achievements: original.achievements,
-    awards: fullAwards,
-    languages: languages.length > 0 ? languages : original.languages,
+    optimized: safeResume,
+    changes: toArray<string>(parsed?.changes)
+      .map((c) => scrubSlopFormatting(String(c)))
+      .filter(Boolean),
   }
 }
 
-export async function generateResumeContent(section: string, context: string, lang: "id" | "en" = "id"): Promise<string> {
+export async function generateResumeContent(
+  section: string,
+  context: string,
+  lang: "id" | "en" = "id",
+  opts?: { existingText?: string; skills?: string[]; job?: JobPosting | null },
+): Promise<string> {
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
 
-  const systemPrompt = lang === "en"
-    ? `You are a resume writing assistant. Write professional content for the "${section}" section in ENGLISH. Use strong action verbs.`
-    : `Anda adalah asisten penulisan resume. Tulis konten profesional untuk bagian "${section}" dari resume dalam BAHASA INDONESIA. Gunakan action verbs yang kuat.`
-
-  const prompt = `Tulis konten untuk bagian "${section}" dari resume berdasarkan konteks berikut:
-${context}
-Tulis konten yang profesional, padat, dan menarik. Fokus pada pencapaian dan hasil konkret.`
-
-  return callLLM(prompt, systemPrompt, config)
+  const { systemPrompt, prompt } = buildSectionContentPrompt({
+    section,
+    context,
+    lang,
+    existingText: opts?.existingText,
+    skills: opts?.skills,
+    job: opts?.job,
+  })
+  const raw = await callLLM(prompt, systemPrompt, config, { temperature: 0.3, jsonMode: false })
+  return cleanPlainTextLLMOutput(raw, { bulletLines: true })
 }
 
-export async function generateSummary(experiences: string, skills: string, targetRole: string, lang: "id" | "en" = "id"): Promise<string> {
+export async function generateSummary(
+  experiences: string,
+  skills: string,
+  targetRole: string,
+  lang: "id" | "en" = "id",
+  extraContext?: { resume?: ResumeData; job?: JobPosting | null },
+): Promise<string> {
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
 
-  const systemPrompt = lang === "en"
-    ? "You are a professional resume writer. Create a powerful professional summary. Maximum 3-4 sentences. Focus on achievements and unique value. Write in ENGLISH."
-    : "Anda adalah penulis resume profesional. Buat ringkasan profesional yang powerful. Maksimal 3-4 kalimat. Fokus pada pencapaian dan nilai unik. Tulis dalam BAHASA INDONESIA."
-
-  const prompt = `Buat ringkasan profesional untuk resume dengan konteks:
-Role target: ${targetRole}
-Pengalaman: ${experiences}
-Skills: ${skills}
-Tulis ringkasan yang menarik, relevan, dan berdasarkan data pengalaman yang ada. Jangan mengarang.`
-
-  return callLLM(prompt, systemPrompt, config)
+  const { systemPrompt, prompt } = buildSummaryPrompt({
+    experiences,
+    skills,
+    targetRole,
+    lang,
+    resume: extraContext?.resume,
+    job: extraContext?.job,
+  })
+  const raw = await callLLM(prompt, systemPrompt, config, { temperature: 0.3, jsonMode: false })
+  return cleanPlainTextLLMOutput(raw)
 }
 
-// ---------- Surat Lamaran ----------
-// Tulis surat lamaran formal Bahasa Indonesia dari data CV + konteks lowongan.
-// Output plain text (bukan JSON) mengikuti pola generateSummary; fallback
-// tanpa API ada di komponen (generator template deterministik lokal).
-export async function generateCoverLetter(resume: ResumeData, jobContext: string): Promise<string> {
+export async function generateCoverLetter(
+  resume: ResumeData,
+  jobPosting: JobPosting | string | null,
+  lang: "id" | "en" = "id",
+): Promise<string> {
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
 
-  const systemPrompt = `Anda penulis surat lamaran kerja profesional berbahasa Indonesia.
+  const isJobObj = jobPosting !== null && typeof jobPosting === "object"
+  const { systemPrompt, prompt } = buildCoverLetterPrompt({
+    resume,
+    jobPosting: isJobObj ? jobPosting : null,
+    jobContextFallback: typeof jobPosting === "string" ? jobPosting : "",
+    lang,
+    today: new Date(),
+  })
 
-ATURAN KERAS (WAJIB):
-- Gunakan HANYA fakta dari data CV yang diberikan. DILARANG menambah pengalaman, angka, skill, sertifikasi, atau pencapaian yang TIDAK tertulis di data CV (anti-hallucination).
-- Bila data CV tidak menyebut sesuatu, jangan mengarangnya. Gunakan kalimat umum yang jujur sebagai gantinya.
-- Output HANYA teks surat lamaran, tanpa markdown, tanpa tanda bintang/pagar, tanpa komentar atau penjelasan di luar isi surat.`
-
-  const prompt = `Tulis surat lamaran kerja FORMAL Bahasa Indonesia, panjang 250-350 kata, untuk dilampirkan bersama CV.
-
-Struktur standar surat lamaran Indonesia:
-1. Tempat dan tanggal penulisan (opsional; pakai tanggal hari ini, format Indonesia).
-2. Perihal "Lamaran Posisi [posisi]" dan baris "Lampiran: 1 berkas".
-3. Salam pembuka (cth. "Dengan hormat,").
-4. Paragraf pembuka: memperkenalkan diri, menyebut posisi yang dilamar dan sumber informasi lowongan.
-5. Dua paragraf isi: hubungkan ringkasan/pengalaman/pendidikan/skill dari data CV dengan persyaratan lowongan. Sebutkan HANYA bukti yang ada di data CV.
-6. Paragraf penutup: kesediaan mengikuti interview dan ucapan terima kasih.
-7. Salam penutup ("Hormat saya,") diikuti nama lengkap dari data CV.
-
-DATA CV (satu-satunya sumber fakta):
-${JSON.stringify(resume, null, 2)}
-
-KONTEKS LOWONGAN (persyaratan lowongan; bisa kosong):
-${jobContext || "(tidak ada konteks lowongan; tulis surat berdasarkan data CV saja)"}
-
-Tulis suratnya sekarang. HANYA teks surat.`
-
-  const raw = await callLLM(prompt, systemPrompt, config)
-  // Bersihkan sisa blok reasoning (model reasoning) dan fence markdown bila
-  // model membungkus output dengan ``` ... ``` agar hasil murni teks surat.
-  return raw
-    .replace(/<think>[\s\S]*?<\/think>/gi, "")
-    .replace(/^```[a-z]*\s*\n?/i, "")
-    .replace(/\n?```\s*$/i, "")
-    .trim()
+  const raw = await callLLM(prompt, systemPrompt, config, { temperature: 0.3, jsonMode: false })
+  return cleanPlainTextLLMOutput(raw)
 }
 
 export function detectJobSource(url: string): JobPosting["source"] {
@@ -1641,129 +1795,67 @@ export function detectJobSource(url: string): JobPosting["source"] {
   return "other"
 }
 
-export async function generateSampleResume(jobPosting: JobPosting): Promise<ResumeData> {
+export async function generateSampleResume(
+  jobPosting: JobPosting,
+  lang?: "id" | "en",
+): Promise<ResumeData> {
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
 
-  const systemPrompt = `You are an expert resume writer. Create a REALISTIC sample resume based on the job posting below.
-IMPORTANT: Write ALL content (summary, descriptions, skill names, awards) in PROFESSIONAL ENGLISH.
-Kembalikan JSON dengan struktur persis seperti ini:
-{
-  "personalInfo": { "fullName": "Full Name", "email": "example@email.com", "phone": "+62 812-xxxx-xxxx", "location": "Jakarta, Indonesia", "linkedin": "linkedin.com/in/example", "portfolio": "github.com/example" },
-  "summary": "3-4 sentence professional summary in English reflecting the ideal candidate for this position.",
-  "experiences": [{ "id": "exp_1", "company": "Company Name", "position": "Job Title", "location": "Jakarta, Indonesia", "startDate": "2020-01", "endDate": "2023-12", "current": false, "description": "Led a team of 5 developers\nImproved system efficiency by 40%\nImplemented CI/CD pipeline reducing deploy time by 60%" }],
-  "organizations": [{ "id": "org_1", "organization": "Organization Name", "position": "Role", "location": "Jakarta, Indonesia", "startDate": "2021-01", "endDate": "2022-12", "current": false, "description": "Coordinated 20 volunteers\nOrganized monthly tech meetups" }, { "id": "org_2", "organization": "Tech Community", "position": "Event Volunteer", "location": "Jakarta, Indonesia", "startDate": "2023-03", "endDate": "", "current": true, "description": "Host monthly meetups\nOnboard new speakers" }],
-  "education": [{ "id": "edu_1", "institution": "University Name", "degree": "B.Sc.", "field": "Major", "startDate": "2015-08", "endDate": "2019-06", "gpa": "3.50", "level": "univ", "thesisTitle": "Thesis Title", "thesisDescription": "What was built\nHow it was evaluated\nKey result", "researchTitle": "", "researchDescription": "" }, { "id": "edu_2", "institution": "High School Name", "degree": "", "field": "Science", "startDate": "2012-07", "endDate": "2015-06", "gpa": "", "level": "school", "thesisTitle": "", "thesisDescription": "", "researchTitle": "", "researchDescription": "" }],
-  "research": [{ "id": "rs_1", "title": "Research Title", "status": "Under Review", "organization": "Lab Name, University", "location": "Jakarta, Indonesia", "startDate": "2023-03", "endDate": "2023-12", "current": false, "description": "Contribution one\nContribution two with measured result" }, { "id": "rs_2", "title": "Second Research", "status": "Awaiting Publication", "organization": "Lab Name", "location": "", "startDate": "2024-01", "endDate": "", "current": true, "description": "Ongoing contribution" }],
-  "skillGroups": [{ "id": "sg_1", "title": "Programming Languages", "items": ["JavaScript", "TypeScript", "Python", "SQL"] }, { "id": "sg_2", "title": "Frontend", "items": ["React.js", "Next.js", "Tailwind CSS"] }, { "id": "sg_3", "title": "Backend & APIs", "items": ["Node.js", "RESTful API Development", "Microservices Architecture"] }, { "id": "sg_4", "title": "Databases", "items": ["PostgreSQL", "Redis"] }],
-  "projects": [{ "id": "proj_1", "name": "Project Name", "description": "Achievement one\nAchievement two", "url": "https://github.com/example/project-name", "technologies": ["Tech1", "Tech2"] }, { "id": "proj_2", "name": "Project Two", "description": "Achievement one\nAchievement two", "url": "https://github.com/example/project-two", "technologies": ["Tech3"] }],
-  "awards": [{ "id": "aw_1", "title": "2nd Place Hackathon 2025", "organizer": "Komdigi, Microsoft", "month": "11", "year": "2025" }, { "id": "aw_2", "title": "Best Graduate 2020", "organizer": "University", "month": "08", "year": "2020" }],
-  "certifications": ["AWS Certified Cloud Practitioner", "Google Project Management"],
-  "languages": ["Indonesian (native)", "English (professional working proficiency)"]
-}
-ISI SEMUA field dengan data dummy yang REALISTIS dan SPESIFIK untuk posisi ini, dalam bahasa Inggris.
-Gunakan nama dan data fiktif yang masuk akal. Jangan gunakan "Nama Perusahaan" atau "Nama Universitas" literal - gunakan nama sungguhan palsu.
-Pastikan kata kunci dari lowongan muncul di deskripsi pengalaman dan skills.
-Untuk deskripsi pengalaman, gunakan format BULLET POINT (setiap achievement dipisah newline) yang fokus pada pencapaian terukur.`
+  const resolvedLang: "id" | "en" =
+    lang ?? (typeof window !== "undefined" && safeLocalGet("resume_lang") === "en" ? "en" : "id")
+  const { systemPrompt, prompt } = buildSampleResumePrompt(jobPosting, resolvedLang)
+  const parsed = await extractJsonFromLLM<Partial<ResumeData>>(prompt, systemPrompt, config, {
+    temperature: 0.45,
+    jsonMode: true,
+  })
+  const normalized = normalizeResumeData(parsed)
 
-  const prompt = `Buat contoh resume dummy yang REALISTIS untuk lowongan berikut.
-PENTING: Seluruh konten resume WAJIB ditulis dalam BAHASA INGGRIS profesional.
-Perusahaan: ${jobPosting.companyName || "(tidak diketahui - ekstrak dari deskripsi)"}
-Posisi: ${jobPosting.position || "(tidak diketahui - ekstrak dari deskripsi)"}
-Lokasi: ${jobPosting.location || "(tidak diketahui)"}
-Deskripsi Pekerjaan: ${jobPosting.description || "(tidak tersedia)"}
-Key Requirements: ${toArray<string>(jobPosting.keyRequirements).join(", ")}
-Preferred Qualifications: ${toArray<string>(jobPosting.preferredQualifications).join(", ")}
-Responsibilities: ${toArray<string>(jobPosting.responsibilities).join(", ")}
-Benefits: ${toArray<string>(jobPosting.benefits).join(", ")}
-Education Requirements: ${toArray<string>(jobPosting.educationRequirements).join(", ")}
+  // Safety net: ensure sample CV never claims the user already worked at the hiring company
+  const targetCompanyNorm = String(jobPosting.companyName || "").trim().toLowerCase()
+  const fallbackCompany = resolvedLang === "en" ? "[Previous Company]" : "[Nama Perusahaan Sebelumnya]"
 
-Buat data resume yang menunjukkan kandidat ideal untuk posisi ini dengan pengalaman, pendidikan, dan skill yang relevan.
-Semua data boleh fiktif tapi harus realistis dan spesifik. ISI SEMUA FIELD, jangan ada yang kosong kecuali foto: 3 pengalaman kerja (deskripsi bullet, tiap baris = 1 pencapaian terukur), 2 pengalaman organisasi, 2 pendidikan (1 universitas lengkap dengan thesis multi-bullet, 1 SMA level school), 2 riset mandiri (judul + deskripsi bullet ber-angka), 4-5 skillGroups berkategori spesifik (cth. Programming Languages, Frontend, Backend & APIs, Databases — tiap grup 3-7 items), 3 proyek (deskripsi bullet + url github dummy + technologies terisi), 3-4 awards (tiap award: title, organizer, month 01-12, year), 2-3 certifications, dan 2-3 bahasa. Kosongkan hanya photo (wajah milik user, tidak boleh difabrikasi). Buat SELENGKAP mungkin agar user melihat versi paling penuh.
-GAYA BAHASA WAJIB KUANTITATIF DAN MEMBUKTIKAN: setiap bullet pengalaman, organisasi, proyek, dan ringkasan harus memuat angka konkret (jumlah, persen, waktu, skala) yang membuktikan dampak, cth. "Cut page load time by 45%", "Mentored 3 juniors", "serving 50k daily events". DILARANG kalimat generik tanpa angka seperti "responsible for", "helped with", "worked on".`
-
-  const parsed = await extractJsonFromLLM<Partial<ResumeData>>(prompt, systemPrompt, config)
-  return normalizeResumeData(parsed)
+  return {
+    ...normalized,
+    personalInfo: {
+      ...normalized.personalInfo,
+      headline: scrubSlopFormatting(normalized.personalInfo.headline || ""),
+      photo: "",
+    },
+    summary: scrubSlopFormatting(normalized.summary),
+    experiences: normalized.experiences.map((e) => ({
+      ...e,
+      company:
+        targetCompanyNorm &&
+        targetCompanyNorm !== "unknown company" &&
+        e.company.trim().toLowerCase() === targetCompanyNorm
+          ? fallbackCompany
+          : e.company,
+      description: scrubSlopFormatting(e.description),
+    })),
+    organizations: normalized.organizations.map((o) => ({
+      ...o,
+      description: scrubSlopFormatting(o.description),
+    })),
+    research: normalized.research.map((r) => ({
+      ...r,
+      description: scrubSlopFormatting(r.description),
+    })),
+    projects: normalized.projects.map((p) => ({
+      ...p,
+      description: scrubSlopFormatting(p.description),
+    })),
+  }
 }
 
 export async function extractResumeFromCvText(cvText: string): Promise<ResumeData> {
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
 
-  const systemPrompt = `Anda adalah ahli parsing resume. Ekstrak informasi dari teks CV/Resume berikut ke dalam JSON.
-
-Kembalikan JSON valid SAJA tanpa markdown, dengan struktur:
-{
-  "personalInfo": { "fullName": "", "headline": "", "email": "", "phone": "", "location": "", "linkedin": "", "portfolio": "" },
-  "summary": "",
-  "experiences": [{ "id": "exp_1", "company": "", "position": "", "location": "", "startDate": "", "endDate": "", "current": false, "description": "" }],
-  "organizations": [{ "id": "org_1", "organization": "", "position": "", "location": "", "startDate": "", "endDate": "", "current": false, "description": "" }],
-  "education": [{ "id": "edu_1", "institution": "", "degree": "", "field": "", "startDate": "", "endDate": "", "gpa": "", "thesisTitle": "", "thesisDescription": "", "researchTitle": "", "researchDescription": "" }],
-  "research": [{ "id": "rs_1", "title": "", "organization": "", "location": "", "startDate": "", "endDate": "", "current": false, "description": "" }],
-  "skillGroups": [{ "id": "sg_1", "title": "", "items": [] }],
-  "projects": [{ "id": "proj_1", "name": "", "description": "", "url": "", "technologies": [] }],
-  "awards": [],
-  "languages": []
-}
-
-ISI semua field yang bisa diekstrak dari teks. Jika ada informasi yang tidak tersedia, gunakan string kosong atau array kosong.
-Untuk skillGroups, kelompokkan skill berdasarkan judul kategori bila ada (cth. "Programming Languages"); jika tidak ada kategori jelas, pakai satu grup dengan title kosong.
-Buat ID unik untuk setiap item (exp_1, org_1, edu_1, sg_1, dll).`
-
-  const prompt = `Ekstrak informasi resume dari teks berikut ke dalam format JSON terstruktur:
-${cvText.slice(0, 20000)}
-
-Ekstrak semua informasi yang tersedia: nama, kontak, ringkasan, pengalaman kerja/profesional, pengalaman organisasi, pendidikan (termasuk judul dan deskripsi skripsi/tugas akhir bila ada), riset/penelitian (tiap riset terpisah: judul, lab/institusi, periode, deskripsi), skill (kelompokkan per kategori bila ada), proyek, awards/sertifikasi/pencapaian, bahasa.
-Jika tanggal tidak lengkap, gunakan format YYYY-MM atau YYYY.`
-
-  const parsed = await extractJsonFromLLM<Partial<ResumeData>>(prompt, systemPrompt, config)
+  const { systemPrompt, prompt } = buildCvExtractionPrompt(cvText)
+  const parsed = await extractJsonFromLLM<Partial<ResumeData>>(prompt, systemPrompt, config, {
+    temperature: 0.05,
+    jsonMode: true,
+  })
   return normalizeResumeData(parsed)
-}
-
-export async function analyzeCvAgainstJob(resumeData: ResumeData, jobPosting: JobPosting): Promise<{ analysis: ATSAnalysis; optimized: ResumeData }> {
-  const config = getApiConfig()
-  if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
-
-  const systemPrompt = `Anda adalah ahli ATS (Applicant Tracking System) dan optimasi resume.
-Analisis resume terhadap lowongan, lalu berikan skor ATS dan versi yang sudah dioptimalkan.
-
-Kembalikan JSON dengan format:
-{
-  "analysis": {
-    "overallScore": 0-100,
-    "keywordMatch": 0-100,
-    "formatScore": 0-100,
-    "sectionScore": 0-100,
-    "lengthScore": 0-100,
-    "keyPoints": [{"text": "key point", "importance": "critical|important|nice-to-have", "matched": true/false, "matchScore": 0-100}],
-    "suggestions": ["saran spesifik 1"],
-    "missingKeywords": ["keyword hilang 1"],
-    "matchedKeywords": ["keyword cocok 1"]
-  },
-  "optimized": { ... seluruh ResumeData yang sudah dioptimalkan ... }
-}`
-
-  const prompt = `Analisis resume berikut terhadap lowongan pekerjaan, lalu berikan versi yang sudah dioptimalkan.
-
-LOWONGAN:
-Perusahaan: ${jobPosting.companyName}
-Posisi: ${jobPosting.position}
-Deskripsi: ${jobPosting.description}
-Key Requirements: ${toArray<string>(jobPosting.keyRequirements).join(", ")}
-Preferred: ${toArray<string>(jobPosting.preferredQualifications).join(", ")}
-
-RESUME:
-${JSON.stringify(resumeData, null, 2)}
-
-Berikan analisis ATS yang detail dan versi resume yang dioptimalkan dengan keywords dari lowongan.
-Versi optimasi hanya MENYUSUN ULANG, bukan menulis ulang: jumlah entri dan semua fakta (perusahaan, posisi, tanggal, institusi, skill, proyek, awards) WAJIB sama persis dengan resume asli. Jangan tambahkan pengalaman atau skill palsu yang tidak ada di resume asli.`
-
-  const parsed = await extractJsonFromLLM<{ analysis?: any; optimized?: any }>(prompt, systemPrompt, config)
-  let host = ""
-  try { host = jobPosting.url ? new URL(jobPosting.url).hostname : "" } catch {}
-  const exclude = buildExclusionTerms(jobPosting.companyName, jobPosting.location, host)
-  return {
-    analysis: normalizeAtsAnalysis(parsed?.analysis, exclude),
-    optimized: preserveOriginalFacts(resumeData, normalizeResumeData(parsed?.optimized)),
-  }
 }

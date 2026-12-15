@@ -213,21 +213,78 @@ function extractNextData(html: string): any {
   }
 }
 
-// Telusuri objek apa pun secara rekursif untuk mencari kunci yang mengandung
-// "job"/"vacan"/"position" yang nilainya array — pola data lowongan di __NEXT_DATA__.
+const IGNORED_NEXT_DATA_KEY_RE =
+  /(similar|recommend|related|other|more|featured|popular|trending|recent|suggest|banner|sidebar|footer|nav|relatedjobs|similarjobs)/i
+
+function isJobObjectCandidate(val: any): boolean {
+  if (!val || typeof val !== "object" || Array.isArray(val)) return false
+  const title = val.title || val.jobTitle || val.position || val.name
+  if (typeof title !== "string" || !title.trim()) return false
+  const hasDetail = Boolean(
+    val.description ||
+    val.jobDescription ||
+    val.responsibilities ||
+    val.requirements ||
+    val.qualifications ||
+    val.company ||
+    val.companyName ||
+    val.hiringOrganization,
+  )
+  return hasDetail
+}
+
+function scoreNextDataJobMatch(raw: any, urlSlugTokens: string[], titleTokens: string[]): number {
+  const n = normalizeNextDataJob(raw)
+  if (!n) return -1
+  let score = 0
+  if (n.description.length >= 120) score += 40
+  else if (n.description.length > 0) score += 15
+
+  const hay = `${n.title} ${n.url} ${String(raw.slug || raw.id || raw.jobId || "")}`.toLowerCase()
+  for (const tok of urlSlugTokens) {
+    if (tok.length >= 3 && hay.includes(tok)) score += 25
+  }
+  const titleLower = n.title.toLowerCase()
+  for (const tok of titleTokens) {
+    if (tok.length >= 3 && titleLower.includes(tok)) score += 20
+  }
+  return score
+}
+
+// Cari objek lowongan tunggal utama di dalam pageProps (mengabaikan array
+// similar/recommended/related jobs agar tidak mencemari deskripsi lowongan target).
+function findPrimaryJobObjects(data: any, depth = 0): any[] {
+  if (depth > 5 || data === null || typeof data !== "object") return []
+  const found: any[] = []
+  if (Array.isArray(data)) return found
+  for (const [key, val] of Object.entries(data)) {
+    if (IGNORED_NEXT_DATA_KEY_RE.test(key)) continue
+    if (!val || typeof val !== "object") continue
+    if (!Array.isArray(val) && isJobObjectCandidate(val)) {
+      found.push(val)
+    }
+    if (!Array.isArray(val)) {
+      found.push(...findPrimaryJobObjects(val, depth + 1))
+    }
+  }
+  return found
+}
+
+// Cari array lowongan HANYA di luar kunci similar/recommended/related sebagai
+// fallback bila tidak ada objek job tunggal utama.
 function findJobArrays(data: any, depth = 0): any[] {
   if (depth > 6 || data === null || typeof data !== "object") return []
   const found: any[] = []
   for (const [key, val] of Object.entries(data)) {
     const k = key.toLowerCase()
-    if (Array.isArray(val) && /(job|vacan|position|career)/.test(k) && val.length > 0) {
-      // Item lowongan biasanya punya title/name + deskripsi
-      const sample = val[0]
-      if (sample && typeof sample === "object" && (sample.title || sample.name || sample.position || sample.jobTitle)) {
-        found.push(...val)
+    if (IGNORED_NEXT_DATA_KEY_RE.test(k)) continue
+    if (Array.isArray(val) && /(job|vacan|position|career|quer)/.test(k) && val.length > 0) {
+      for (const item of val) {
+        if (isJobObjectCandidate(item)) found.push(item)
+        else if (item?.state?.data && isJobObjectCandidate(item.state.data)) found.push(item.state.data)
       }
     }
-    if (typeof val === "object") {
+    if (typeof val === "object" && !Array.isArray(val)) {
       found.push(...findJobArrays(val, depth + 1))
     }
   }
@@ -314,38 +371,130 @@ function formatJobRaw(raw: any): string {
   ].filter(Boolean).join("\n")
 }
 
-function normalizeNextDataJob(raw: any): { title: string; company: string; location: string; description: string; url: string } | null {
-  if (!raw || typeof raw !== "object") return null
-  const title = String(raw.title || raw.jobTitle || raw.name || raw.position || "").trim()
-  const company = String(raw.company?.name || raw.companyName || raw.organization?.name || raw.hiringOrganization?.name || "").trim()
-  const location = String(
-    raw.location?.city || raw.location?.name || raw.addressLocality ||
-    raw.city || raw.jobLocation?.address?.addressLocality || raw.workplaceType || ""
-  ).trim()
-  const desc = String(raw.description || raw.jobDescription || raw.responsibilities || "").trim()
-  if (!title) return null
-  return { title, company, location, description: desc, url: String(raw.url || raw.link || "") }
+function cleanNextHtmlField(val: unknown): string {
+  if (!val) return ""
+  if (Array.isArray(val)) {
+    return val.map((x) => cleanNextHtmlField(x)).filter(Boolean).join("\n")
+  }
+  const str = typeof val === "string" ? val : String((val as any)?.name || (val as any)?.text || "")
+  return /<[a-z][\s\S]*>/i.test(str) ? htmlToText(str) : str.trim()
 }
 
-// Ekstrak konten lowongan dari __NEXT_DATA__ jadi teks bersih yang bisa
-// dipakai AI. Ini menyelesaikan kasus "data JSON mentah" dari situs Next.js.
-function extractJobTextFromNextData(html: string): string {
+function normalizeNextDataJob(raw: any): {
+  title: string
+  company: string
+  location: string
+  description: string
+  requirements: string
+  responsibilities: string
+  url: string
+} | null {
+  if (!raw || typeof raw !== "object") return null
+  const title = String(raw.title || raw.jobTitle || raw.position || raw.name || "").trim()
+  const company = String(
+    raw.company?.name || raw.companyName || raw.organization?.name || raw.hiringOrganization?.name || "",
+  ).trim()
+  const location = String(
+    raw.location?.city || raw.location?.name || raw.addressLocality ||
+    raw.city || raw.jobLocation?.address?.addressLocality || raw.workplaceType || "",
+  ).trim()
+  const desc = cleanNextHtmlField(raw.description || raw.jobDescription)
+  const requirements = cleanNextHtmlField(raw.requirements || raw.qualifications || raw.keyRequirements)
+  const responsibilities = cleanNextHtmlField(raw.responsibilities)
+  if (!title) return null
+  return {
+    title,
+    company,
+    location,
+    description: desc,
+    requirements,
+    responsibilities,
+    url: String(raw.url || raw.link || raw.slug || ""),
+  }
+}
+
+function formatNormalizedNextJob(n: NonNullable<ReturnType<typeof normalizeNextDataJob>>): string {
+  return [
+    n.title && `Posisi: ${n.title}`,
+    n.company && `Perusahaan: ${n.company}`,
+    n.location && `Lokasi: ${n.location}`,
+    n.description && `Deskripsi:\n${n.description}`,
+    n.requirements && `Kualifikasi:\n${n.requirements}`,
+    n.responsibilities && `Tanggung Jawab:\n${n.responsibilities}`,
+  ].filter(Boolean).join("\n\n")
+}
+
+// Ekstrak konten SATU lowongan utama dari __NEXT_DATA__ (tidak menggabungkan
+// daftar Similar Jobs / Recommended Jobs ke dalam deskripsi target).
+function extractJobTextFromNextData(html: string, targetUrl = "", pageTitle = ""): string {
   const data = extractNextData(html)
   if (!data) return ""
-  const jobs = findJobArrays(data)
-  if (jobs.length === 0) return ""
-  const parts: string[] = []
-  for (const job of jobs) {
-    const n = normalizeNextDataJob(job)
-    if (!n) continue
-    parts.push([
-      n.title && `Posisi: ${n.title}`,
-      n.company && `Perusahaan: ${n.company}`,
-      n.location && `Lokasi: ${n.location}`,
-      n.description && `Deskripsi:\n${n.description}`,
-    ].filter(Boolean).join("\n"))
+
+  const urlSlugTokens = (() => {
+    try {
+      return new URL(targetUrl).pathname
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((t) => t.length >= 3 && !/^(jobs|job|career|careers|vacancy|detail|apply|id|en)$/.test(t))
+    } catch {
+      return []
+    }
+  })()
+  const titleTokens = pageTitle
+    .toLowerCase()
+    .split(/[^a-z0-9]+/)
+    .filter((t) => t.length >= 3)
+
+  const pageProps = data?.props?.pageProps
+  const directCandidates = [
+    pageProps?.job,
+    pageProps?.jobDetail,
+    pageProps?.jobDetails,
+    pageProps?.jobPosting,
+    pageProps?.vacancy,
+    pageProps?.position,
+    pageProps?.data?.job,
+    pageProps?.data?.jobDetail,
+    pageProps?.initialData?.job,
+    pageProps?.data,
+  ].filter(isJobObjectCandidate)
+
+  // 1) Prefer direct primary job objects first
+  if (directCandidates.length > 0) {
+    const best = directCandidates
+      .map((raw) => ({ raw, score: scoreNextDataJobMatch(raw, urlSlugTokens, titleTokens) }))
+      .sort((a, b) => b.score - a.score)[0]
+    const n = best ? normalizeNextDataJob(best.raw) : null
+    if (n && (n.description || n.requirements || n.responsibilities)) {
+      return formatNormalizedNextJob(n)
+    }
   }
-  return parts.join("\n\n---\n\n")
+
+  // 2) Walk non-list objects in pageProps (skipping similar/recommended keys)
+  const singleObjects = findPrimaryJobObjects(pageProps || data)
+  if (singleObjects.length > 0) {
+    const best = singleObjects
+      .map((raw) => ({ raw, score: scoreNextDataJobMatch(raw, urlSlugTokens, titleTokens) }))
+      .sort((a, b) => b.score - a.score)[0]
+    const n = best ? normalizeNextDataJob(best.raw) : null
+    if (n && (n.description || n.requirements || n.responsibilities)) {
+      return formatNormalizedNextJob(n)
+    }
+  }
+
+  // 3) Fallback: pick ONLY the single best matching item from non-similar arrays
+  const arrayJobs = findJobArrays(pageProps || data)
+  if (arrayJobs.length === 0) return ""
+  const ranked = arrayJobs
+    .map((raw) => ({ raw, score: scoreNextDataJobMatch(raw, urlSlugTokens, titleTokens) }))
+    .sort((a, b) => b.score - a.score)
+
+  const best = ranked[0]
+  // If multiple jobs exist in an array, require an actual URL/title match so we
+  // don't return a random unrelated listing.
+  if (arrayJobs.length > 1 && best.score < 55) return ""
+  const n = normalizeNextDataJob(best.raw)
+  return n ? formatNormalizedNextJob(n) : ""
 }
 
 async function fetchViaProxyHtml(url: string): Promise<{ html: string; source: string } | null> {
@@ -449,7 +598,7 @@ export async function POST(request: NextRequest) {
           // Coba ekstrak data lowongan dari __NEXT_DATA__ (Next.js SPA)
           // sebelum lanjut ke strategi lain. Banyak situs (Glints, Karir.com,
           // Loker.id, Kalibrr) simpan data lowongan di sini.
-          const nextDataText = extractJobTextFromNextData(html)
+          const nextDataText = extractJobTextFromNextData(html, url, title)
           if (nextDataText.length > text.length) {
             text = nextDataText
             strategy = "direct-nextdata"
@@ -503,7 +652,7 @@ export async function POST(request: NextRequest) {
           })
         }
         // Coba data dari __NEXT_DATA__ di hasil proxy juga
-        const nextDataText = extractJobTextFromNextData(proxied.html)
+        const nextDataText = extractJobTextFromNextData(proxied.html, url, title || proxyTitle)
         if (!title && proxyTitle) title = proxyTitle
         const bestText = nextDataText.length > proxyText.length ? nextDataText : proxyText
         if (bestText.length > text.length) {

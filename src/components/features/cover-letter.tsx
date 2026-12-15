@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
+import Link from "next/link"
 import {
   Mail, FileText, Printer, Sparkles, KeyRound, Loader2, CheckCircle2, AlertCircle, X, AlertTriangle, ListChecks,
 } from "lucide-react"
@@ -10,17 +11,26 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { cn } from "@/lib/utils"
 import { generateCoverLetter, getApiConfig, normalizeResumeData, safeLocalGet } from "@/lib/api"
+import { extractMeaningfulTokens } from "@/lib/keywords"
+import { formatDateEnglish, formatTanggalIndonesia } from "@/lib/prompts"
 import type { JobPosting, ResumeData } from "@/types"
 
 // ---------- Helper deterministik (tanpa API) ----------
 
-const BULAN_ID = [
-  "Januari", "Februari", "Maret", "April", "Mei", "Juni",
-  "Juli", "Agustus", "September", "Oktober", "November", "Desember",
-]
+const SOURCE_LABELS_ID: Record<JobPosting["source"], string> = {
+  linkedin: "LinkedIn",
+  jobstreet: "JobStreet",
+  glints: "Glints",
+  company: "situs karier perusahaan",
+  other: "",
+}
 
-function formatTanggalIndonesia(d: Date): string {
-  return `${d.getDate()} ${BULAN_ID[d.getMonth()]} ${d.getFullYear()}`
+const SOURCE_LABELS_EN: Record<JobPosting["source"], string> = {
+  linkedin: "LinkedIn",
+  jobstreet: "JobStreet",
+  glints: "Glints",
+  company: "your company careers page",
+  other: "",
 }
 
 // Nama file PDF hasil print mengikuti document.title — buang karakter yang
@@ -48,47 +58,221 @@ function isResumeEmpty(r: ResumeData): boolean {
   )
 }
 
-// Susun teks konteks lowongan untuk prompt AI dari job_analysis + input user.
-function buildJobContext(job: JobPosting | null, position: string, company: string): string {
-  const parts: string[] = []
-  if (position.trim()) parts.push(`Posisi yang dilamar: ${position.trim()}`)
-  if (company.trim()) parts.push(`Perusahaan: ${company.trim()}`)
-  if (job) {
-    if (job.location) parts.push(`Lokasi: ${job.location}`)
-    const req = [...(job.keyRequirements || []), ...(job.preferredQualifications || [])].filter(Boolean)
-    if (req.length > 0) {
-      parts.push(`Persyaratan lowongan:\n- ${req.slice(0, 10).join("\n- ")}`)
-    } else if (job.description) {
-      parts.push(`Deskripsi lowongan: ${job.description.slice(0, 1500)}`)
-    }
+function buildEffectiveJob(job: JobPosting | null, position: string, company: string): JobPosting {
+  return {
+    url: job?.url ?? "",
+    source: job?.source ?? "other",
+    companyName: company.trim() || job?.companyName || "",
+    position: position.trim() || job?.position || "",
+    location: job?.location ?? "",
+    description: job?.description ?? "",
+    keyRequirements: Array.isArray(job?.keyRequirements) ? job.keyRequirements : [],
+    preferredQualifications: Array.isArray(job?.preferredQualifications) ? job.preferredQualifications : [],
+    responsibilities: Array.isArray(job?.responsibilities) ? job.responsibilities : [],
+    benefits: Array.isArray(job?.benefits) ? job.benefits : [],
+    jobStreams: Array.isArray(job?.jobStreams) ? job.jobStreams : [],
+    educationRequirements: Array.isArray(job?.educationRequirements) ? job.educationRequirements : [],
   }
-  return parts.join("\n")
 }
 
-// Turunkan huruf pertama agar kalimat bullet menyambung natural setelah koma,
+// Turunkan huruf pertama agar kalimat menyambung natural setelah koma,
 // tanpa merusak singkatan/istilah berkapital penuh (CI/CD, SQL, K3, dsb).
 function lowerFirstSafe(s: string): string {
   return /^[A-Z][a-z]/.test(s) ? s.charAt(0).toLowerCase() + s.slice(1) : s
 }
 
-// Baris bullet pertama dari deskripsi pengalaman (tiap baris = 1 bullet).
 function firstBulletLine(desc: string): string {
-  return String(desc || "").split("\n").map((l) => l.trim().replace(/^[-*\u2022]\s*/, "")).filter(Boolean)[0] || ""
+  return String(desc || "")
+    .split("\n")
+    .map((l) => l.trim().replace(/^[-*\u2022]\s*/, ""))
+    .filter(Boolean)[0] || ""
 }
 
 function stripTrailingPeriod(s: string): string {
   return s.replace(/[.\s]+$/, "")
 }
 
+// Deteksi cepat apakah kalimat bullet ditulis dalam Bahasa Inggris (agar tidak
+// menghasilkan sambungan janggal "saya Built REST API..." di surat Bahasa Indonesia).
+function looksEnglishBullet(text: string): boolean {
+  const englishSignals =
+    /\b(?:built|developed|managed|designed|implemented|analyzed|automated|created|maintained|improved|reduced|led|coordinated|processed|verified|using|with|across|through|for|the|and)\b/gi
+  const idSignals =
+    /\b(?:mengelola|menyusun|membangun|membuat|menganalisis|memproses|mengkoordinasikan|mengembangkan|dengan|untuk|pada|dan|yang|dari|secara|menggunakan)\b/gi
+  const enCount = (text.match(englishSignals) || []).length
+  const idCount = (text.match(idSignals) || []).length
+  return enCount >= 2 && enCount > idCount
+}
+
+function scoreRelevance(text: string, targetTokens: Set<string>): number {
+  if (targetTokens.size === 0 || !text.trim()) return 0
+  const itemTokens = extractMeaningfulTokens(text)
+  let hits = 0
+  for (const t of itemTokens) {
+    if (targetTokens.has(t)) hits++
+  }
+  return hits
+}
+
+function rankByRelevance<T>(items: T[], toText: (item: T) => string, targetTokens: Set<string>): T[] {
+  if (targetTokens.size === 0 || items.length <= 1) return items
+  return items
+    .map((item, idx) => ({ item, idx, score: scoreRelevance(toText(item), targetTokens) }))
+    .sort((a, b) => b.score - a.score || a.idx - b.idx)
+    .map((x) => x.item)
+}
+
+function collectRankedSkills(resume: ResumeData, targetTokens: Set<string>, limit = 5): string[] {
+  const raw = [
+    ...(resume.skillGroups || []).flatMap((g) => g.items || []),
+    ...(resume.skills || []).map((s) => s.name),
+  ]
+    .map((x) => x.trim())
+    .filter(Boolean)
+  const deduped: string[] = []
+  const seen = new Set<string>()
+  for (const s of raw) {
+    const k = s.toLowerCase()
+    if (!seen.has(k)) {
+      seen.add(k)
+      deduped.push(s)
+    }
+  }
+  return rankByRelevance(deduped, (s) => s, targetTokens).slice(0, limit)
+}
+
 // Generator kerangka surat deterministik (gratis, tanpa API). Semua isi
-// diambil dari data CV apa adanya; tanpa data diisi placeholder yang jelas.
-function buildManualLetter(resume: ResumeData, position: string, company: string): string {
+// diambil dari data CV apa adanya dan diurutkan berdasarkan relevansi terhadap
+// lowongan target.
+function buildManualLetter(
+  resume: ResumeData,
+  position: string,
+  company: string,
+  job: JobPosting | null,
+  lang: "id" | "en",
+): string {
   const pi = resume.personalInfo
-  const name = pi.fullName.trim() || "[Nama Lengkap sesuai CV]"
   const city = pi.location ? pi.location.split(",")[0].trim() : ""
+  const targetJobText = [
+    position,
+    ...(job?.keyRequirements || []),
+    ...(job?.preferredQualifications || []),
+    ...(job?.responsibilities || []),
+  ].join(" ")
+  const targetTokens = new Set(extractMeaningfulTokens(targetJobText))
+
+  const rankedExperiences = rankByRelevance(
+    resume.experiences,
+    (e) => `${e.position} ${e.company} ${e.description}`,
+    targetTokens,
+  )
+  const rankedOrgs = rankByRelevance(
+    resume.organizations,
+    (o) => `${o.position} ${o.organization} ${o.description}`,
+    targetTokens,
+  )
+  const rankedProjects = rankByRelevance(
+    resume.projects,
+    (p) => `${p.name} ${p.description} ${(p.technologies || []).join(" ")}`,
+    targetTokens,
+  )
+  const topSkills = collectRankedSkills(resume, targetTokens, 5)
+
+  if (lang === "en") {
+    const name = pi.fullName.trim() || "[Full Name from CV]"
+    const role = position.trim() || "[Target Position]"
+    const orgName = company.trim()
+    const dateStr = formatDateEnglish(new Date())
+    const sourceLabel = job?.source ? SOURCE_LABELS_EN[job.source] : ""
+
+    const lines: string[] = []
+    lines.push(city ? `${city}, ${dateStr}` : dateStr)
+    lines.push("")
+    lines.push(orgName ? `Dear Hiring Team at ${orgName},` : "Dear Hiring Manager,")
+    lines.push("")
+
+    lines.push(
+      `I am writing to apply for the ${role} position` +
+      (orgName ? ` at ${orgName}` : "") +
+      (sourceLabel ? `, as listed on ${sourceLabel}` : "") +
+      `. Enclosed is my CV outlining my background` +
+      (topSkills.length > 0 ? `, including hands-on work with ${topSkills.slice(0, 3).join(", ")}` : "") +
+      `.`,
+    )
+    lines.push("")
+
+    if (resume.summary.trim()) {
+      const cleanSummary = stripTrailingPeriod(resume.summary.trim())
+      lines.push(`${cleanSummary}.`)
+      lines.push("")
+    } else if (resume.education.length > 0) {
+      const e = resume.education[0]
+      const study = [e.degree, e.field].map((x) => x.trim()).filter(Boolean).join(" in ")
+      lines.push(
+        `I hold a background in ${study || "my field of study"}` +
+        (e.institution ? ` from ${e.institution}` : "") +
+        (e.gpa ? ` (GPA ${e.gpa})` : "") +
+        `.`,
+      )
+      lines.push("")
+    }
+
+    const proof: string[] = []
+    for (const e of rankedExperiences) {
+      if (proof.length >= 3) break
+      const detail = stripTrailingPeriod(firstBulletLine(e.description))
+      const roleCtx = [e.position, e.company ? `at ${e.company}` : ""].filter(Boolean).join(" ")
+      if (roleCtx && detail) {
+        proof.push(`As ${roleCtx}, I ${lowerFirstSafe(detail)}.`)
+      } else if (roleCtx) {
+        proof.push(`I worked as ${roleCtx}.`)
+      }
+    }
+    for (const p of rankedProjects) {
+      if (proof.length >= 3) break
+      const detail = stripTrailingPeriod(firstBulletLine(p.description))
+      const projLabel = p.name.trim() ? `the ${p.name.trim()} project` : "a recent project"
+      if (detail) {
+        proof.push(`On ${projLabel}, I ${lowerFirstSafe(detail)}.`)
+      } else if (p.name.trim()) {
+        proof.push(`I contributed to ${projLabel}.`)
+      }
+    }
+    for (const o of rankedOrgs) {
+      if (proof.length >= 3) break
+      const detail = stripTrailingPeriod(firstBulletLine(o.description))
+      const orgCtx = [o.position, o.organization ? `at ${o.organization}` : ""].filter(Boolean).join(" ")
+      if (orgCtx && detail) {
+        proof.push(`In ${orgCtx}, I ${lowerFirstSafe(detail)}.`)
+      }
+    }
+    if (proof.length > 0) {
+      lines.push(proof.join(" "))
+      lines.push("")
+    }
+
+    if (topSkills.length > 0) {
+      lines.push(`My core working tools and skills include ${topSkills.join(", ")}.`)
+      lines.push("")
+    }
+
+    lines.push(
+      "I welcome the opportunity to discuss how my background aligns with this role in an interview. Thank you for your time and consideration.",
+    )
+    lines.push("")
+    lines.push("Sincerely,")
+    lines.push("")
+    lines.push("")
+    lines.push(name)
+    return lines.join("\n")
+  }
+
+  // Indonesian formal cover letter (clean, natural, zero clichés, zero "di mana")
+  const name = pi.fullName.trim() || "[Nama Lengkap sesuai CV]"
   const posisi = position.trim() || "[Posisi yang dilamar]"
   const perusahaan = company.trim()
   const tanggal = formatTanggalIndonesia(new Date())
+  const sourceLabel = job?.source ? SOURCE_LABELS_ID[job.source] : ""
 
   const lines: string[] = []
   lines.push(city ? `${city}, ${tanggal}` : tanggal)
@@ -96,7 +280,7 @@ function buildManualLetter(resume: ResumeData, position: string, company: string
 
   if (perusahaan) {
     lines.push("Kepada Yth.")
-    lines.push(`Divisi Rekrutmen / HRD ${perusahaan}`)
+    lines.push(`Tim Rekrutmen / HRD ${perusahaan}`)
     lines.push("")
   }
 
@@ -104,83 +288,99 @@ function buildManualLetter(resume: ResumeData, position: string, company: string
   lines.push("Lampiran: 1 berkas")
   lines.push("")
   lines.push("Dengan hormat,")
+  lines.push("")
 
-  // Paragraf pembuka: perkenalan + posisi + sumber info (umum & jujur).
-  const sumber = perusahaan
-    ? `Melalui ${perusahaan} yang saya ketahui memiliki kebutuhan untuk posisi ini`
-    : "Melalui informasi lowongan yang saya terima"
+  const sumberPhrase = sourceLabel ? ` berdasarkan informasi lowongan dari ${sourceLabel}` : ""
   lines.push(
-    `Melalui surat ini saya, ${name}, bermaksud mengajukan lamaran untuk posisi ${posisi}` +
+    `Dengan surat ini, saya ${name} mengajukan lamaran untuk posisi ${posisi}` +
     (perusahaan ? ` di ${perusahaan}` : "") +
-    `. CV saya terlampir sebagai gambaran lengkap latar belakang saya. ${sumber}, saya meyakini kualifikasi yang saya miliki relevan untuk dipertimbangkan.`
+    `${sumberPhrase}. Bersama surat ini saya lampirkan CV yang merangkum latar belakang pendidikan, pengalaman, dan keahlian saya.`,
   )
   lines.push("")
 
-  // Paragraf isi 1: ringkasan dari CV, atau pendidikan/pengalaman pertama.
-  let isi1 = ""
-  if (resume.summary.trim()) {
-    isi1 = `Secara ringkas, latar belakang saya adalah ${lowerFirstSafe(resume.summary.trim())}`
-    if (!/[.!?]$/.test(isi1)) isi1 += "."
+  // Paragraf isi 1: ringkasan dari CV (tanpa menyambung "adalah saya..."), atau pendidikan
+  const rawSummary = resume.summary.trim()
+  if (rawSummary) {
+    const cleanSummary = stripTrailingPeriod(rawSummary)
+    if (/^(?:saya|i\b|lulusan|mahasiswa|pengembang|analis|staf)/i.test(cleanSummary)) {
+      lines.push(`${cleanSummary}.`)
+    } else {
+      lines.push(`Latar belakang saya mencakup ${lowerFirstSafe(cleanSummary)}.`)
+    }
+    lines.push("")
   } else if (resume.education.length > 0) {
     const e = resume.education[0]
     const jurusan = [e.degree, e.field].map((x) => x.trim()).filter(Boolean).join(" ")
-    isi1 =
-      `Latar belakang pendidikan saya adalah ${jurusan || "jenjang pendidikan terakhir"}` +
+    lines.push(
+      `Saya memiliki latar belakang pendidikan ${jurusan || "sesuai jenjang terakhir"}` +
       (e.institution ? ` di ${e.institution}` : "") +
       (e.gpa ? ` dengan IPK ${e.gpa}` : "") +
-      "."
-  } else if (resume.experiences.length > 0) {
-    const e = resume.experiences[0]
-    isi1 =
-      `Pengalaman kerja terakhir saya sebagai ${e.position || "karyawan"}` +
-      (e.company ? ` di ${e.company}` : "") +
-      "."
-  }
-  if (isi1) {
-    lines.push(isi1)
+      `.`,
+    )
     lines.push("")
   }
 
-  // Paragraf isi 2: maksimal 3 pengalaman terkuat diubah jadi kalimat.
+  // Paragraf isi 2: maksimal 3 bukti terkuat diurutkan berdasarkan relevansi lowongan
   const bukti: string[] = []
-  for (const e of resume.experiences) {
+  for (const e of rankedExperiences) {
     if (bukti.length >= 3) break
-    const detail = firstBulletLine(e.description)
-    bukti.push(
-      stripTrailingPeriod(
-        `Sebagai ${e.position || "karyawan"} di ${e.company || "tempat kerja"}` +
-        (detail ? `, saya ${lowerFirstSafe(detail)}` : "")
-      ) + "."
-    )
+    const detail = stripTrailingPeriod(firstBulletLine(e.description))
+    const roleLabel = e.position.trim() || "staf"
+    const compLabel = e.company.trim()
+    const prefix = compLabel ? `Saat bertugas sebagai ${roleLabel} di ${compLabel}` : `Saat bertugas sebagai ${roleLabel}`
+    if (!detail) {
+      bukti.push(`${prefix}, saya menangani tugas operasional utama di bidang tersebut.`)
+    } else if (looksEnglishBullet(detail)) {
+      bukti.push(`${prefix}, lingkup kerja utama saya meliputi: "${detail}".`)
+    } else {
+      bukti.push(`${prefix}, saya ${lowerFirstSafe(detail)}.`)
+    }
   }
-  for (const o of resume.organizations) {
+  for (const p of rankedProjects) {
     if (bukti.length >= 3) break
-    const detail = firstBulletLine(o.description)
-    bukti.push(
-      stripTrailingPeriod(
-        `Saya aktif sebagai ${o.position || "anggota"} di ${o.organization || "organisasi"}` +
-        (detail ? `, dengan ${lowerFirstSafe(detail)}` : "")
-      ) + "."
-    )
+    const detail = stripTrailingPeriod(firstBulletLine(p.description))
+    const projName = p.name.trim()
+    const projIntro = projName ? `Pada proyek ${projName}` : "Pada salah satu proyek yang saya kerjakan"
+    if (!detail && !projName) continue
+    if (!detail) {
+      const techs = (p.technologies || []).filter(Boolean)
+      bukti.push(
+        techs.length > 0
+          ? `${projIntro}, saya menggunakan ${techs.slice(0, 4).join(", ")}.`
+          : `Saya mengerjakan proyek ${projName}.`,
+      )
+    } else if (looksEnglishBullet(detail)) {
+      bukti.push(`${projIntro}, kontribusi utama saya mencakup: "${detail}".`)
+    } else {
+      bukti.push(`${projIntro}, saya ${lowerFirstSafe(detail)}.`)
+    }
   }
-  for (const p of resume.projects) {
+  for (const o of rankedOrgs) {
     if (bukti.length >= 3) break
-    const detail = firstBulletLine(p.description)
-    bukti.push(
-      stripTrailingPeriod(
-        `Saya mengerjakan proyek ${p.name || ""}` +
-        (detail ? `, di mana ${lowerFirstSafe(detail)}` : "")
-      ) + "."
-    )
+    const detail = stripTrailingPeriod(firstBulletLine(o.description))
+    const roleLabel = o.position.trim() || "anggota"
+    const orgLabel = o.organization.trim()
+    const prefix = orgLabel ? `Di ${orgLabel} sebagai ${roleLabel}` : `Sebagai ${roleLabel} di organisasi`
+    if (!detail) {
+      bukti.push(`${prefix}, saya terlibat aktif dalam kegiatan operasional organisasi.`)
+    } else if (looksEnglishBullet(detail)) {
+      bukti.push(`${prefix}, peran utama saya mencakup: "${detail}".`)
+    } else {
+      bukti.push(`${prefix}, saya ${lowerFirstSafe(detail)}.`)
+    }
   }
+
+  if (topSkills.length > 0) {
+    bukti.push(`Keahlian utama yang saya gunakan dalam pekerjaan sehari-hari meliputi ${topSkills.join(", ")}.`)
+  }
+
   if (bukti.length > 0) {
     lines.push(bukti.join(" "))
     lines.push("")
   }
 
-  // Paragraf penutup + tanda tangan.
   lines.push(
-    "Berdasarkan latar belakang tersebut, saya berharap dapat diberikan kesempatan mengikuti proses seleksi atau interview untuk menjelaskan kualifikasi saya lebih lanjut."
+    "Saya bersedia mengikuti tahap seleksi maupun wawancara untuk menjelaskan pengalaman dan kesiapan saya lebih lanjut.",
   )
   lines.push("")
   lines.push("Atas perhatian Bapak/Ibu, saya ucapkan terima kasih.")
@@ -200,6 +400,7 @@ export function CoverLetter() {
   const [job, setJob] = useState<JobPosting | null>(null)
   const [position, setPosition] = useState("")
   const [company, setCompany] = useState("")
+  const [letterLang, setLetterLang] = useState<"id" | "en">("id")
   const [letter, setLetter] = useState("")
   const [loading, setLoading] = useState(false)
   const [printing, setPrinting] = useState(false)
@@ -221,6 +422,8 @@ export function CoverLetter() {
       if (raw) {
         try { setResume(normalizeResumeData(JSON.parse(raw))) } catch {}
       }
+      const storedLang = safeLocalGet("resume_lang")
+      if (storedLang === "id" || storedLang === "en") setLetterLang(storedLang)
     }
     loadResume()
     const jobRaw = safeLocalGet("job_analysis")
@@ -270,7 +473,8 @@ export function CoverLetter() {
     }
     setLoading(true)
     try {
-      const text = await generateCoverLetter(resume, buildJobContext(job, position, company))
+      const effectiveJob = buildEffectiveJob(job, position, company)
+      const text = await generateCoverLetter(resume, effectiveJob, letterLang)
       setLetter(text)
       showToast("Surat lamaran berhasil dibuat AI. Periksa dan sesuaikan bila perlu.")
     } catch (err: any) {
@@ -288,7 +492,7 @@ export function CoverLetter() {
       showToast("Isi CV-mu dulu di builder, lalu kerangka surat bisa dibuat.", "error")
       return
     }
-    setLetter(buildManualLetter(resume, position, company))
+    setLetter(buildManualLetter(resume, position, company, job, letterLang))
     showToast("Kerangka surat dibuat dari data CV. Silakan sesuaikan redaksinya.")
   }
 
@@ -415,6 +619,14 @@ export function CoverLetter() {
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             Lampiran wajib bersama CV. Isi otomatis dari CV dan lowongan kamu.
           </p>
+          <p className="mt-2 text-sm">
+            <Link
+              href="/contoh-surat-lamaran"
+              className="text-primary hover:underline underline-offset-4"
+            >
+              Lihat panduan &amp; contoh surat lamaran
+            </Link>
+          </p>
         </div>
 
         {!hasResume ? (
@@ -441,10 +653,38 @@ export function CoverLetter() {
         ) : (
           <Card className="border-border/50">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-lg">
-                <FileText className="w-5 h-5 text-primary" />
-                Surat Lamaran
-              </CardTitle>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <FileText className="w-5 h-5 text-primary" />
+                  Surat Lamaran
+                </CardTitle>
+                <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setLetterLang("id")}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md font-medium transition-colors",
+                      letterLang === "id"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    Indonesia
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLetterLang("en")}
+                    className={cn(
+                      "px-2.5 py-1 rounded-md font-medium transition-colors",
+                      letterLang === "en"
+                        ? "bg-primary text-primary-foreground"
+                        : "text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    English
+                  </button>
+                </div>
+              </div>
               <CardDescription>
                 {job
                   ? "Menggunakan data CV kamu dan persyaratan dari analisis lowongan di atas."

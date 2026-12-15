@@ -17,6 +17,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { cn, formatResumeDate, isSafePhotoSrc } from "@/lib/utils"
 import { generateResumeContent, generateSummary, generateSampleResume, translateResume, getApiConfig, safeLocalGet, safeLocalSet, normalizeResumeData } from "@/lib/api"
+import { detectResumeLanguage, normalizeResumeFields } from "@/lib/cv-normalizer"
 import { buildMockSampleResume } from "@/lib/sample-mock"
 import { useSampleGenerating } from "@/lib/sample-generation"
 import {
@@ -133,9 +134,9 @@ function getDisplaySkillGroups(resume: ResumeData): Array<{ id: string; title: s
   return []
 }
 
-function getDisplayAwards(resume: ResumeData): Array<{ id: string; title: string; organizer: string; year: string }> {
+function getDisplayAwards(resume: ResumeData): Array<{ id: string; title: string; organizer: string; month: string; year: string }> {
   const norm = (x: any) => {
-    if (typeof x === "string") return { id: `aw_${x.slice(0, 8)}`, title: x.trim(), organizer: "", year: "" }
+    if (typeof x === "string") return { id: `aw_${x.slice(0, 8)}`, title: x.trim(), organizer: "", month: "", year: "" }
     return {
       id: String(x?.id ?? `aw_${Math.random().toString(36).slice(2, 8)}`),
       title: String(x?.title ?? x?.name ?? "").trim(),
@@ -174,7 +175,13 @@ function sanitizePdfTitle(raw: string): string {
 // "Tetap Cetak"). Marker = nilai dari sample mock (sample-mock.ts).
 const PLACEHOLDER_MARKERS = [
   "[Nama Perusahaan]",
+  "[Nama Perusahaan Sebelumnya]",
   "[Nama Universitas]",
+  "[Previous Company]",
+  "[University Name]",
+  "[Sample University]",
+  "[isi angka",
+  "[add actual",
 ]
 const PLACEHOLDER_NAME = "Rina Putri"
 
@@ -796,17 +803,21 @@ export function ResumeBuilder() {
     try {
       const stored = safeLocalGet("job_analysis")
       if (!stored) {
-        // Pertahankan bahasa yang sedang aktif di builder (default "id").
-        // Dulu dipaksa "en", CV lamaran Indonesia jadi bahasa Inggris.
-        setResume(buildMockSampleResume(null))
+        setResume(buildMockSampleResume(null, resumeLang))
+        setTechDrafts({})
+        setSkillDrafts({})
         setShowImportTools(false)
         showToast("Contoh CV dibuat dari data sample. Lengkapi dengan data aslimu.")
         return
       }
       const jobPosting: JobPosting = JSON.parse(stored)
       const hasApi = !!getApiConfig()
-      const sample = hasApi ? await generateSampleResume(jobPosting) : buildMockSampleResume(jobPosting)
+      const sample = hasApi
+        ? await generateSampleResume(jobPosting, resumeLang)
+        : buildMockSampleResume(jobPosting, resumeLang)
       setResume(sample)
+      setTechDrafts({})
+      setSkillDrafts({})
       setShowImportTools(false)
       showToast(
         hasApi
@@ -1031,40 +1042,73 @@ export function ResumeBuilder() {
     setResume((prev) => ({ ...prev, projects: prev.projects.filter((p) => p.id !== id) }))
   }
 
-  const handleAiGenerate = useCallback(async (section: string) => {
+  const handleAiGenerate = useCallback(async (section: string, itemId?: string) => {
     const config = getApiConfig()
     if (!config) {
       showToast("Silakan konfigurasi API Key terlebih dahulu", "error")
       return
     }
-    setAiLoading(section)
+    const loadingKey = itemId ? `${section}:${itemId}` : section
+    setAiLoading(loadingKey)
     try {
+      let storedJob: JobPosting | null = null
+      try {
+        const rawJob = safeLocalGet("job_analysis")
+        if (rawJob) storedJob = JSON.parse(rawJob)
+      } catch {}
+
+      const allSkills = getDisplaySkillGroups(resume).flatMap((g) => g.items)
       if (section === "summary") {
-        const targetRole = resume.experiences[0]?.position || "Posisi target"
-        const skillText = getDisplaySkillGroups(resume).flatMap((g) => g.items).join(", ")
+        const targetRole = storedJob?.position || resume.personalInfo.headline || resume.experiences[0]?.position || (resumeLang === "en" ? "Target role" : "Posisi target")
+        const skillText = allSkills.join(", ")
         const content = await generateSummary(
-          resume.experiences.map((e) => `${e.position} di ${e.company}`).join(", ") || "Belum ada pengalaman",
-          skillText || "Belum ada skill",
+          resume.experiences.map((e) => `${e.position} di ${e.company}`).join(", ") || (resumeLang === "en" ? "No formal work experience yet" : "Belum ada pengalaman kerja formal"),
+          skillText || (resumeLang === "en" ? "No skills listed yet" : "Belum ada skill"),
           targetRole,
-          resumeLang
+          resumeLang,
+          { resume, job: storedJob }
         )
         setResume((prev) => ({ ...prev, summary: content }))
+        showToast(resumeLang === "en" ? "Summary updated from your CV facts." : "Ringkasan diperbarui berdasarkan data CV-mu.")
       } else if (section === "experience") {
-        for (const exp of resume.experiences) {
-          if (!exp.description) {
-            const content = await generateResumeContent("pengalaman kerja",
-              `${exp.position} di ${exp.company || "perusahaan"}`, resumeLang)
+        const targets = itemId
+          ? resume.experiences.filter((e) => e.id === itemId)
+          : resume.experiences
+        if (targets.length === 0) return
+
+        let polished = 0
+        for (const exp of targets) {
+          const roleLabel = [exp.position, exp.company ? `di ${exp.company}` : ""].filter(Boolean).join(" ") || "Pengalaman kerja"
+          const content = await generateResumeContent(
+            "pengalaman kerja",
+            roleLabel,
+            resumeLang,
+            {
+              existingText: exp.description?.trim() ? exp.description : undefined,
+              skills: allSkills.slice(0, 14),
+              job: storedJob,
+            }
+          )
+          if (content.trim()) {
             updateExperience(exp.id, "description", content)
+            polished += 1
           }
         }
+        if (polished > 0) {
+          const hadExisting = targets.some((t) => Boolean(t.description?.trim()))
+          showToast(
+            hadExisting
+              ? (resumeLang === "en" ? "Experience bullets refined without adding fake metrics." : "Poin pengalaman dirapikan tanpa mengarang angka.")
+              : (resumeLang === "en" ? "Draft bullets created. Replace bracketed placeholders with your real data." : "Draf poin dibuat. Ganti tanda kurung dengan angka atau hasil nyatamu.")
+          )
+        }
       }
-      showToast(`Konten ${section} berhasil dibuat AI!`)
     } catch (err: any) {
       showToast(`Gagal: ${err.message}`, "error")
     } finally {
       setAiLoading(null)
     }
-  }, [resume])
+  }, [resume, resumeLang])
 
   const handleDownloadPdf = async () => {
     setExportingPdf(true)
@@ -1095,12 +1139,13 @@ export function ResumeBuilder() {
       const clone = previewEl.cloneNode(true) as HTMLElement
       clone.id = "resume-print-clone"
       clone.style.position = "absolute"
-      clone.style.left = "0"
+      clone.style.left = "-99999px"
       clone.style.top = "0"
-      clone.style.width = "100%"
+      clone.style.width = "210mm"
       clone.style.padding = "0"
       clone.style.background = "white"
-      clone.style.zIndex = "99999"
+      clone.style.visibility = "hidden"
+      clone.style.pointerEvents = "none"
       document.body.appendChild(clone)
 
       // Belt-and-suspenders print dark mode: lepas class "dark" selama export
@@ -1123,6 +1168,12 @@ export function ResumeBuilder() {
           }
         } catch {}
       }
+      // Sembunyikan clone di layar agar tidak menutupi modal dukungan;
+      // @media print di globals.css memaksa display: block !important + posisi 0,0.
+      clone.style.visibility = ""
+      clone.style.left = "0"
+      clone.style.width = "100%"
+      clone.classList.add("hidden", "print:block")
 
       // Nama file PDF = nama kandidat (window.print() memakai document.title
       // sebagai nama default file yang disimpan).
@@ -1513,13 +1564,13 @@ export function ResumeBuilder() {
             </div>
           </div>
           <h2 className="text-3xl md:text-4xl font-bold font-display mb-4">
-            Buat{" "}
+            Editor{" "}
             <span className="text-primary">
-              CV Impian
+              CV ATS
             </span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Isi data diri, pengalaman, dan skill. Hasilnya bisa langsung kamu lihat preview-nya.
+            Isi data diri, pengalaman, dan keahlian, atau impor CV lama untuk langsung diedit dengan preview real-time.
           </p>
         </div>
 
@@ -1640,14 +1691,37 @@ export function ResumeBuilder() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-sm">
                     <Upload className="w-4 h-4 text-primary" />
-                    Import CV / Resume
+                    Impor CV Lama
                   </CardTitle>
                   <CardDescription>
-                    Upload file PDF CV-mu, data akan diekstrak dan diisi otomatis
+                    Unggah PDF, DOCX, TXT, atau gambar/scan CV-mu. Kolom diisi otomatis langsung di browser tanpa perlu API key.
                   </CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <CVUploader onApply={(data) => { setResume(data); setShowImportTools(false); showToast("Data CV berhasil diimport!") }} onClose={() => setShowImportTools(false)} />
+                  <CVUploader
+                    onApply={(data, meta) => {
+                      if (!isResumeEmpty) {
+                        try {
+                          safeLocalSet("resume_data_before_generate", JSON.stringify(resume))
+                        } catch {}
+                        setPreGenerate(resume)
+                      }
+                      const normalized = normalizeResumeFields(normalizeResumeData(data))
+                      const detectedLang = meta?.detectedLang ?? detectResumeLanguage(normalized)
+                      setResume(normalized)
+                      setTechDrafts({})
+                      setSkillDrafts({})
+                      setResumeLang(detectedLang)
+                      safeLocalSet("resume_lang", detectedLang)
+                      setShowImportTools(false)
+                      showToast(
+                        detectedLang === "en"
+                          ? "Data CV berhasil diimpor (bahasa otomatis disetel ke EN)."
+                          : "Data CV berhasil diimpor (bahasa otomatis disetel ke ID)."
+                      )
+                    }}
+                    onClose={() => setShowImportTools(false)}
+                  />
                 </CardContent>
               </Card>
             )}
@@ -1707,7 +1781,7 @@ export function ResumeBuilder() {
                         <div className="text-center border-b border-gray-300 pb-2" style={{ order: -1 }}>
                           <p className="text-2xl font-bold tracking-tight text-gray-900">{resume.personalInfo.fullName || (resumeLang === "en" ? "Full Name" : "Nama Lengkap")}</p>
                           {resume.personalInfo.headline && (
-                            <p className="text-[11px] font-semibold uppercase tracking-widest text-gray-700 mt-1">{resume.personalInfo.headline}</p>
+                            <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-700 mt-1">{resume.personalInfo.headline}</p>
                           )}
                           <p className="text-[10px] text-gray-600 mt-1">
                             {[resume.personalInfo.location, resume.personalInfo.phone && `P: ${resume.personalInfo.phone}`, resume.personalInfo.email].filter(Boolean).join(" | ")}
@@ -1898,12 +1972,15 @@ export function ResumeBuilder() {
                           <div style={{ order: orderOf("awards") }}>
                             <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-900 border-b-2 border-gray-400 pb-0.5 mb-1 print:break-after-avoid">{getSectionLabel("awards", resumeLang)}</h3>
                             {getDisplayAwards(resume).length > 0 && (
-                              <ul className="list-disc list-inside space-y-0.5">
+                              <ul className="list-none space-y-0.5">
                                 {getDisplayAwards(resume).map((a) => (
-                                  <li key={a.id} className="text-[10px] text-gray-700 leading-relaxed">
-                                    <span className="font-semibold">{a.title}</span>
-                                    {a.organizer && <span> | {a.organizer}</span>}
-                                    {awardDate(a, resumeLang) && <span className="float-right italic text-gray-500 ml-2 whitespace-nowrap">{awardDate(a, resumeLang)}</span>}
+                                  <li key={a.id} className="text-[10px] text-gray-700 leading-relaxed flex items-baseline justify-between gap-2">
+                                    <span>
+                                      <span aria-hidden="true">• </span>
+                                      <span className="font-semibold">{a.title}</span>
+                                      {a.organizer && <span> | {a.organizer}</span>}
+                                    </span>
+                                    {awardDate(a, resumeLang) && <span className="italic text-gray-500 shrink-0 whitespace-nowrap">{awardDate(a, resumeLang)}</span>}
                                   </li>
                                 ))}
                               </ul>
@@ -2135,12 +2212,15 @@ export function ResumeBuilder() {
                           <div style={{ order: orderOf("awards") }}>
                             <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-900 border-b-2 border-gray-400 pb-0.5 mb-1 print:break-after-avoid">{getSectionLabel("awards", resumeLang)}</h3>
                             {getDisplayAwards(resume).length > 0 && (
-                              <ul className="list-disc list-inside space-y-0.5">
+                              <ul className="list-none space-y-0.5">
                                 {getDisplayAwards(resume).map((a) => (
-                                  <li key={a.id} className="text-[10px] text-gray-700 leading-relaxed">
-                                    <span className="font-semibold">{a.title}</span>
-                                    {a.organizer && <span> | {a.organizer}</span>}
-                                    {awardDate(a, resumeLang) && <span className="float-right italic text-gray-500 ml-2 whitespace-nowrap">{awardDate(a, resumeLang)}</span>}
+                                  <li key={a.id} className="text-[10px] text-gray-700 leading-relaxed flex items-baseline justify-between gap-2">
+                                    <span>
+                                      <span aria-hidden="true">• </span>
+                                      <span className="font-semibold">{a.title}</span>
+                                      {a.organizer && <span> | {a.organizer}</span>}
+                                    </span>
+                                    {awardDate(a, resumeLang) && <span className="italic text-gray-500 shrink-0 whitespace-nowrap">{awardDate(a, resumeLang)}</span>}
                                   </li>
                                 ))}
                               </ul>
@@ -2766,11 +2846,13 @@ export function ResumeBuilder() {
                                 />
                                 <Button
                                   variant="ghost" size="sm" className="gap-1 text-xs"
-                                  onClick={() => handleAiGenerate("experience")}
-                                  disabled={aiLoading === "experience"}
+                                  onClick={() => handleAiGenerate("experience", exp.id)}
+                                  disabled={aiLoading === `experience:${exp.id}`}
                                 >
-                                  {aiLoading === "experience" ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
-                                  {resumeLang === "en" ? "Optimize" : "Optimasi"}
+                                  {aiLoading === `experience:${exp.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                                  {exp.description.trim()
+                                    ? (resumeLang === "en" ? "Polish Bullets" : "Rapikan Poin")
+                                    : (resumeLang === "en" ? "Draft Bullets" : "Buat Draf Poin")}
                                 </Button>
                               </div>
                               <div className="flex items-center justify-between mt-3">
@@ -3323,7 +3405,7 @@ export function ResumeBuilder() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-sm">
                     <Wand2 className="w-4 h-4 text-primary" />
-                    Quick Start
+                    Mulai Cepat
                   </CardTitle>
                   <CardDescription>Buat CV otomatis dari lowongan yang sudah dianalisis</CardDescription>
                 </CardHeader>
@@ -3424,7 +3506,7 @@ export function ResumeBuilder() {
 
               <Card className="border-border/50 mt-4">
                 <CardHeader>
-                  <CardTitle className="text-sm">Export</CardTitle>
+                  <CardTitle className="text-sm">Unduh & Simpan</CardTitle>
                   <CardDescription>
                     Cetak CV jadi PDF, atau simpan datamu sebagai file agar bisa dipindah perangkat.
                   </CardDescription>

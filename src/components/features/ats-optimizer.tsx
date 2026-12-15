@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useCallback, useEffect } from "react"
+import Link from "next/link"
 import {
   BarChart3, Loader2, CheckCircle2, XCircle, Lightbulb, TrendingUp, AlertTriangle, CloudOff, Wand2, X,
 } from "lucide-react"
@@ -10,8 +11,12 @@ import { Badge } from "@/components/ui/badge"
 import { Progress } from "@/components/ui/progress"
 import { cn } from "@/lib/utils"
 import { analyzeATS, getApiConfig, normalizeResumeData, optimizeResumeContent, safeLocalGet, safeLocalSet } from "@/lib/api"
-import { buildExclusionTerms, extractMeaningfulTokens } from "@/lib/keywords"
+import { buildExclusionTerms, extractDistinctKeywords, extractMeaningfulTokens } from "@/lib/keywords"
 import type { ResumeData, JobPosting, ATSAnalysis, KeyPoint } from "@/types"
+
+function readResumeLang(): "id" | "en" {
+  return safeLocalGet("resume_lang") === "en" ? "en" : "id"
+}
 
 // Keyword mode demo bila tidak ada lowongan tersimpan: administrasi umum
 // untuk pasar lamaran lokal, bukan keyword IT lama (Docker, Kubernetes, dst).
@@ -65,11 +70,10 @@ function buildDemoScores(job: JobPosting | null): ATSAnalysis {
     missingKeywords,
     suggestions: [
       missingKeywords.length > 0
-        ? `Tambahkan kata kunci yang diminta lowongan: ${missingKeywords.slice(0, 4).join(", ")}`
-        : "Perkuat kata kunci lowongan di ringkasan dan deskripsi pengalaman",
-      "Perkuat bagian pengalaman dengan metrik dan hasil konkret (angka, persentase)",
-      "Gunakan action verbs yang lebih kuat: 'Mengelola', 'Menginisiasi', 'Mengoptimalkan'",
-      "Pastikan format konsisten (font, spacing, bullet points) agar mudah dibaca ATS",
+        ? `Cantumkan kata kunci lowongan berikut hanya jika sesuai pengalaman aslimu: ${missingKeywords.slice(0, 4).join(", ")}`
+        : "Perkuat relevansi kata kunci lowongan di ringkasan dan deskripsi pengalaman",
+      "Lengkapi poin pengalaman dengan skala pekerjaan atau hasil nyata bila tersedia",
+      "Awali tiap poin pengalaman dengan kata kerja aktif konkret seperti Mengelola, Menyusun, atau Menganalisis",
     ],
     keyPoints: keywords.map((text, i) => {
       const matched = i % 3 !== 2
@@ -89,37 +93,112 @@ function generateMockAnalysis(resume: ResumeData, jobPosting: JobPosting): ATSAn
   const exclude = buildExclusionTerms(jobPosting.companyName, jobPosting.location, host)
 
   const safeArr = <T,>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
+  const experiences = safeArr<any>(resume?.experiences)
+  const projects = safeArr<any>(resume?.projects)
+  const education = safeArr<any>(resume?.education)
+
   const resumeText = [
     resume?.personalInfo?.fullName ?? "",
+    resume?.personalInfo?.headline ?? "",
     resume?.summary ?? "",
-    ...safeArr<any>(resume?.experiences).map((e) => `${e?.position ?? ""} ${e?.company ?? ""} ${e?.description ?? ""}`),
-    ...safeArr<any>((resume as any)?.organizations).map((o: any) => `${o?.position ?? ""} ${o?.organization ?? ""} ${o?.description ?? ""}`),
-    ...safeArr<any>(resume?.education).map((e) => `${e?.degree ?? ""} ${e?.field ?? ""} ${e?.institution ?? ""}`),
-    ...safeArr<any>((resume as any)?.research).map((x) => `${x?.title ?? ""} ${x?.status ?? ""} ${x?.organization ?? ""} ${x?.description ?? ""}`),
-    ...safeArr<any>(resume?.skills).map((s) => `${s?.name ?? ""} ${s?.level ?? ""}`),
-    ...safeArr<any>((resume as any)?.skillGroups).flatMap((g: any) => [g?.title ?? "", ...safeArr(g?.items)]),
-    ...safeArr(resume?.certifications),
-    ...safeArr<any>((resume as any)?.awards).map((a) => typeof a === "string" ? a : `${a?.title ?? ""} ${a?.organizer ?? ""} ${a?.year ?? ""}`),
-    ...safeArr((resume as any)?.awards),
-    ...safeArr(resume?.languages),
+    ...experiences.map((e) => `${e?.position ?? ""} ${e?.company ?? ""} ${e?.description ?? ""}`),
+    ...safeArr<any>(resume?.organizations).map((o: any) => `${o?.position ?? ""} ${o?.organization ?? ""} ${o?.description ?? ""}`),
+    ...education.map(
+      (e) => `${e?.degree ?? ""} ${e?.field ?? ""} ${e?.institution ?? ""} ${e?.thesisTitle ?? ""} ${e?.thesisDescription ?? ""}`,
+    ),
+    ...safeArr<any>(resume?.research).map((x) => `${x?.title ?? ""} ${x?.status ?? ""} ${x?.organization ?? ""} ${x?.description ?? ""}`),
+    ...projects.map((p) => `${p?.name ?? ""} ${p?.description ?? ""} ${safeArr<string>(p?.technologies).join(" ")}`),
+    ...safeArr<any>(resume?.skills).map((s) => `${s?.name ?? ""}`),
+    ...safeArr<any>(resume?.skillGroups).flatMap((g: any) => [g?.title ?? "", ...safeArr<string>(g?.items)]),
+    ...safeArr<string>(resume?.certifications),
+    ...safeArr<string>(resume?.achievements),
+    ...safeArr<any>(resume?.awards).map((a) => (typeof a === "string" ? a : `${a?.title ?? ""} ${a?.organizer ?? ""} ${a?.year ?? ""}`)),
+    ...safeArr<string>(resume?.languages),
   ].join(" ")
   const resumeTokens = new Set(extractMeaningfulTokens(resumeText))
 
   const jobText = [
     jobPosting?.position ?? "",
     jobPosting?.description ?? "",
-    ...safeArr(jobPosting?.keyRequirements),
-    ...safeArr(jobPosting?.preferredQualifications),
-    ...safeArr(jobPosting?.responsibilities),
+    ...safeArr<string>(jobPosting?.keyRequirements),
+    ...safeArr<string>(jobPosting?.preferredQualifications),
+    ...safeArr<string>(jobPosting?.responsibilities),
+    ...safeArr<string>(jobPosting?.educationRequirements),
   ].join(" ")
-  const jobTokens = extractMeaningfulTokens(jobText, exclude)
+  const jobKeywords = extractDistinctKeywords(jobText, exclude, 30)
 
-  const matched = jobTokens.filter((w) => resumeTokens.has(w))
-  const missing = jobTokens.filter((w) => !resumeTokens.has(w))
+  const matched = jobKeywords.filter((w) => resumeTokens.has(w))
+  const missing = jobKeywords.filter((w) => !resumeTokens.has(w))
 
-  const matchRate = jobTokens.length > 0 ? Math.round((matched.length / jobTokens.length) * 100) : 50
-  const experiences = safeArr<any>(resume?.experiences)
-  const totalSections = [resume?.summary, ...experiences.map((e) => e?.description), ...safeArr<any>(resume?.education).map((e) => e?.degree)].filter(Boolean).length
+  const keywordMatch = jobKeywords.length > 0 ? Math.min(100, Math.round((matched.length / jobKeywords.length) * 100)) : 50
+
+  const hasSkills =
+    safeArr(resume?.skills).length > 0 ||
+    safeArr<any>(resume?.skillGroups).some((g) => safeArr(g?.items).length > 0)
+  const coreSections = [
+    Boolean(resume?.personalInfo?.fullName?.trim() && resume?.personalInfo?.email?.trim()),
+    Boolean(resume?.summary?.trim()),
+    experiences.length > 0 || projects.length > 0,
+    education.length > 0,
+    hasSkills,
+  ]
+  const sectionScore = Math.round((coreSections.filter(Boolean).length / coreSections.length) * 100)
+
+  const expFields = experiences.flatMap((e) => [
+    Boolean(e?.position?.trim()),
+    Boolean(e?.company?.trim()),
+    Boolean(e?.startDate?.trim() || e?.current),
+    Boolean(e?.description?.trim()),
+  ])
+  const formatScore = expFields.length > 0
+    ? Math.round((expFields.filter(Boolean).length / expFields.length) * 100)
+    : 55
+
+  const wordCount = resumeText.trim().split(/\s+/).filter(Boolean).length
+  const lengthScore =
+    wordCount === 0
+      ? 0
+      : wordCount < 200
+        ? Math.round((wordCount / 200) * 75)
+        : wordCount <= 800
+          ? 100
+          : Math.max(45, Math.round(100 - (wordCount - 800) / 18))
+
+  const overallScore = Math.round(
+    0.45 * keywordMatch + 0.25 * sectionScore + 0.20 * formatScore + 0.10 * lengthScore,
+  )
+
+  const bodyForMetrics = [
+    ...experiences.map((e) => String(e?.description ?? "")),
+    ...projects.map((p) => String(p?.description ?? "")),
+  ].join(" ")
+  const hasConcreteMetrics =
+    /\d+(?:[.,]\d+)?\s*(?:%|x|\+|k\b|m\b|rb|ribu|jt|juta|jam|hari|menit|minggu|bulan|orang|klien|cabang|dokumen|proyek|users|clients)/i.test(
+      bodyForMetrics,
+    )
+
+  const suggestions: string[] = []
+  if (missing.length > 0) {
+    suggestions.push(
+      `Tampilkan kata kunci lowongan berikut hanya jika sesuai pengalaman aslimu: ${missing.slice(0, 5).join(", ")}`,
+    )
+  } else {
+    suggestions.push("Kata kunci utama lowongan sudah muncul di CV; pastikan contoh kerjanya tetap spesifik.")
+  }
+  if (!resume?.summary?.trim()) {
+    suggestions.push("Tambahkan ringkasan profil 2-3 kalimat yang menyebut latar belakang nyata dan keahlian inti.")
+  }
+  if (!hasConcreteMetrics && (experiences.length > 0 || projects.length > 0)) {
+    suggestions.push("Tambahkan skala pekerjaan, volume, atau hasil terukur pada poin pengalaman bila tersedia.")
+  }
+  if (wordCount > 0 && wordCount < 200) {
+    suggestions.push("Isi CV masih singkat; uraikan tugas konkret dan alat kerja utama di bagian pengalaman atau proyek.")
+  } else if (wordCount > 900) {
+    suggestions.push("Isi CV melebihi 900 kata; ringkas poin lama yang kurang relevan dengan lowongan target.")
+  }
+  if (!hasSkills) {
+    suggestions.push("Lengkapi bagian keahlian dengan alat, perangkat lunak, atau skill teknis yang kamu kuasai.")
+  }
 
   const scoreRequirement = (req: string) => {
     const tokens = extractMeaningfulTokens(req, exclude)
@@ -130,25 +209,18 @@ function generateMockAnalysis(resume: ResumeData, jobPosting: JobPosting): ATSAn
   }
 
   return {
-    overallScore: Math.min(95, 40 + matchRate * 0.4 + totalSections * 5),
-    keywordMatch: Math.min(100, matchRate),
-    formatScore: 75 + (experiences.length > 0 ? 15 : 0),
-    sectionScore: Math.min(100, totalSections * 15),
-    lengthScore: Math.min(100, 50 + matched.length * 2),
+    overallScore,
+    keywordMatch,
+    formatScore,
+    sectionScore,
+    lengthScore,
     matchedKeywords: matched.slice(0, 12),
     missingKeywords: missing.slice(0, 12),
-    suggestions: [
-      missing.length > 0 ? `Tambahkan kata kunci relevan: ${missing.slice(0, 6).join(", ")}` : "Semua kata kunci utama sudah tercakup!",
-      totalSections < 3 ? "Tambahkan lebih banyak detail pengalaman dan pendidikan" : "Struktur CV sudah baik, tingkatkan kualitas deskripsi",
-      "Gunakan angka dan metrik dalam deskripsi pengalaman",
-      "Pastikan format konsisten (font, spacing, bullet points)",
-    ],
+    suggestions: suggestions.slice(0, 6),
     keyPoints: safeArr<string>(jobPosting?.keyRequirements).slice(0, 8).map((req, i) => {
       const { hit, score } = scoreRequirement(req)
       return {
         text: req,
-        // Distribusi realistis, bukan semua "WAJIB" (audit: mendorong
-        // keyword-stuffing).
         importance: demoImportance(i),
         matched: hit,
         matchScore: score,
@@ -221,19 +293,30 @@ export function AtsOptimizer() {
     try {
       const resume: ResumeData = normalizeResumeData(JSON.parse(storedResume))
       const job: JobPosting = JSON.parse(storedJob)
+      const activeLang = readResumeLang()
+      const jobKeyPoints = [
+        ...strList(job.keyRequirements),
+        ...(strList(job.keyRequirements).length === 0 ? strList(job.preferredQualifications) : []),
+      ]
       const missingKw = result?.missingKeywords || []
       // Backup "sebelum" ditulis dulu ke key yang SAMA dengan tombol
       // "Urungkan generate terakhir" di builder; resume_data baru ditimpa
       // hanya jika optimasi sukses.
       safeLocalSet("resume_data_before_generate", storedResume)
 
-      const { optimized: optimizedResume, changes: appliedChanges } = await optimizeResumeContent(resume, job, missingKw, "id")
+      const { optimized: optimizedResume, changes: appliedChanges } = await optimizeResumeContent(
+        resume,
+        job,
+        jobKeyPoints,
+        activeLang,
+        missingKw,
+      )
       safeLocalSet("resume_data", JSON.stringify(optimizedResume))
-      window.dispatchEvent(new CustomEvent("resume_data_updated", { detail: { resume: optimizedResume, lang: "id" } }))
+      window.dispatchEvent(new CustomEvent("resume_data_updated", { detail: { resume: optimizedResume, lang: activeLang } }))
       setChanges(appliedChanges)
 
       try {
-        const newAnalysis = await analyzeATS(optimizedResume, job, "id")
+        const newAnalysis = await analyzeATS(optimizedResume, job, activeLang)
         setResult(newAnalysis)
       } catch {
         // Analisis ulang gagal: optimasi tetap sah, skor lama dipertahankan
@@ -285,7 +368,7 @@ export function AtsOptimizer() {
         return
       }
       try {
-        const analysis = await analyzeATS(resume, job)
+        const analysis = await analyzeATS(resume, job, readResumeLang())
         setResult(analysis)
       } catch (err: any) {
         setIsDemo(true)
@@ -383,8 +466,16 @@ export function AtsOptimizer() {
             </span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
-            Analisis dan optimasi CV kamu agar lolos seleksi ATS.
+            Cek kecocokan kata kunci CV-mu dengan lowongan dan lihat bagian yang perlu diperkuat.
             {!hasApiKey && " (Contoh hasil, hubungkan API untuk skor real)"}
+          </p>
+          <p className="mt-2 text-sm">
+            <Link
+              href="/cv-ats-friendly"
+              className="text-primary hover:underline underline-offset-4"
+            >
+              Pelajari cara kerja ATS
+            </Link>
           </p>
         </div>
 
@@ -392,7 +483,7 @@ export function AtsOptimizer() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <TrendingUp className="w-5 h-5 text-primary" />
-              ATS Score Check
+              Cek Kecocokan ATS
             </CardTitle>
             <CardDescription>
               {hasApiKey

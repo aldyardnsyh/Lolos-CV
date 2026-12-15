@@ -8,10 +8,46 @@ import { NextRequest, NextResponse } from "next/server"
 // `data: {...}\n\ndata: {...}\n\ndata: [DONE]` bahkan untuk request non-stream.
 // Gabungkan semua `data:` payload, ambil field `content` dari tiap chunk, dan
 // jadikan satu string utuh.
+function extractStreamChunkText(parsed: any): string | null {
+  if (!parsed || typeof parsed !== "object") return null
+  // OpenAI-compatible SSE / NDJSON (intentionally excludes reasoning_content)
+  if (typeof parsed?.choices?.[0]?.delta?.content === "string") {
+    return parsed.choices[0].delta.content
+  }
+  if (typeof parsed?.choices?.[0]?.message?.content === "string") {
+    return parsed.choices[0].message.content
+  }
+  // Anthropic SSE content_block_delta
+  if (typeof parsed?.delta?.text === "string") {
+    return parsed.delta.text
+  }
+  // Google Gemini SSE candidates (skip thought parts)
+  const parts = parsed?.candidates?.[0]?.content?.parts
+  if (Array.isArray(parts)) {
+    const txt = parts
+      .filter((p: any) => !p?.thought && typeof p?.text === "string")
+      .map((p: any) => p.text)
+      .join("")
+    if (txt) return txt
+  }
+  if (typeof parsed?.content === "string") return parsed.content
+  if (typeof parsed?.response === "string") return parsed.response
+  if (typeof parsed?.output_text === "string") return parsed.output_text
+  return null
+}
+
 function parseLoose(text: string): any {
   const trimmed = text.replace(/\s*data:\s*\[DONE\]\s*$/i, "").trim()
+  if (!trimmed) return ""
 
-  // 1) SSE stream (multiple `data:` lines) — gabungkan delta content
+  // 0) Try standard single JSON first (covers normal & pretty-printed provider
+  //    JSON responses cleanly without risking NDJSON line-splitting issues).
+  try {
+    return JSON.parse(trimmed)
+  } catch {}
+
+  // 1) SSE stream (multiple `data:` lines) — gabungkan delta content sebagai
+  //    string utuh agar tidak bertabrakan dengan deteksi envelope provider.
   if (/^data:/.test(trimmed) || /[\r\n]data:/.test(trimmed)) {
     const chunks: string[] = []
     for (const line of trimmed.split(/\r?\n/)) {
@@ -19,51 +55,36 @@ function parseLoose(text: string): any {
       if (!m || !m[1].trim() || m[1].trim() === "[DONE]") continue
       try {
         const parsed = JSON.parse(m[1])
-        const content = parsed?.choices?.[0]?.delta?.content
-          ?? parsed?.choices?.[0]?.message?.content
-          ?? parsed?.content
-          ?? parsed?.response
-          ?? parsed?.output_text
+        const content = extractStreamChunkText(parsed)
         if (typeof content === "string") chunks.push(content)
       } catch {}
     }
     if (chunks.length > 0) {
-      const joined = chunks.join("")
-      try { return JSON.parse(joined) } catch {}
-      return joined
+      return chunks.join("")
     }
   }
 
   // 2) NDJSON: satu JSON per baris, tanpa prefix `data:`
-  //    (format yang sering dipakai agregator/LLM gateway)
   if (trimmed.includes("\n")) {
     const chunks: string[] = []
+    let parsedLines = 0
     for (const line of trimmed.split(/\r?\n/)) {
       const l = line.trim()
       if (!l || l === "[DONE]") continue
       try {
         const parsed = JSON.parse(l)
-        const content = parsed?.choices?.[0]?.delta?.content
-          ?? parsed?.choices?.[0]?.message?.content
-          ?? parsed?.content
-          ?? parsed?.response
-          ?? parsed?.output_text
+        if (!parsed || typeof parsed !== "object") continue
+        parsedLines++
+        const content = extractStreamChunkText(parsed)
         if (typeof content === "string") chunks.push(content)
-        else if (parsed && typeof parsed === "object") chunks.push(JSON.stringify(parsed))
-      } catch {
-        // bukan JSON per baris — biarkan fallback di bawah
-      }
+      } catch {}
     }
-    if (chunks.length > 0) {
-      const joined = chunks.join("")
-      try { return JSON.parse(joined) } catch {}
-      return joined
+    if (parsedLines >= 2 && chunks.length > 0) {
+      return chunks.join("")
     }
   }
 
-  try {
-    return JSON.parse(trimmed)
-  } catch {}
+  // 3) Salvage truncated/trailing-garbage JSON object
   const last = trimmed.lastIndexOf("}")
   if (last > 0) {
     try {

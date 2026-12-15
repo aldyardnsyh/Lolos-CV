@@ -183,10 +183,16 @@ export function JobAnalyzer() {
       setResult(jobData)
       safeLocalSet("job_analysis", JSON.stringify(jobData))
 
-      try {
-        const points = await extractKeyPoints(jobData)
-        setKeyPoints(points)
-      } catch {}
+      const hasStructuredContent =
+        jobData.keyRequirements.length > 0 ||
+        jobData.responsibilities.length > 0 ||
+        jobData.description.trim().length >= 80
+      if (hasStructuredContent) {
+        try {
+          const points = await extractKeyPoints(jobData)
+          setKeyPoints(points)
+        } catch {}
+      }
     } catch (err: any) {
       setError(err.message || "Gagal menganalisis lowongan.")
     } finally {
@@ -237,12 +243,13 @@ Deskripsi: ${result.description}${reqText}${benText}`
         try { safeLocalSet("resume_data_before_generate", previous) } catch {}
       }
       const hasApi = !!getApiConfig()
+      const activeLang: "id" | "en" = safeLocalGet("resume_lang") === "en" ? "en" : "id"
       const sample = isDemo
-        ? buildMockSampleResume(job)
+        ? buildMockSampleResume(job, activeLang)
         : hasApi && job
-          ? await generateSampleResume(job)
-          : buildMockSampleResume(job)
-      window.dispatchEvent(new CustomEvent("resume_data_updated", { detail: { resume: sample, lang: "id" } }))
+          ? await generateSampleResume(job, activeLang)
+          : buildMockSampleResume(job, activeLang)
+      window.dispatchEvent(new CustomEvent("resume_data_updated", { detail: { resume: sample, lang: activeLang } }))
       setCtaMessage({
         type: "success",
         text: isDemo
@@ -332,7 +339,7 @@ Deskripsi: ${result.description}${reqText}${benText}`
           </h2>
           <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
             Tempel URL lowongan dari LinkedIn, JobStreet, Glints, atau website perusahaan.
-            Persyaratannya terurai otomatis, mulai dari yang critical, important, sampai nice-to-have.
+            Persyaratannya terurai otomatis, mulai dari syarat wajib, penting, sampai nilai tambah.
           </p>
         </div>
 
@@ -365,7 +372,7 @@ Deskripsi: ${result.description}${reqText}${benText}`
                 )}
               >
                 <ClipboardPaste className="w-3 h-3 inline mr-1" />
-                Paste Teks
+                Tempel Teks
               </button>
             </div>
           </CardHeader>
@@ -475,6 +482,29 @@ Deskripsi: ${result.description}${reqText}${benText}`
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
+              {result.keyRequirements.length === 0 && result.responsibilities.length === 0 && (
+                <div className="rounded-xl border border-amber-300/60 bg-amber-50/70 dark:bg-amber-950/20 dark:border-amber-800/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <div className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                      <p className="font-semibold">Persyaratan lowongan tidak terbaca otomatis dari halaman ini.</p>
+                      <p className="mt-0.5 text-amber-800/90 dark:text-amber-300/90">
+                        Kami sengaja tidak mengarang persyaratan dari judul atau URL saja. Buka lowongannya di browser, salin teks deskripsi lengkapnya, lalu gunakan tab &quot;Tempel Teks&quot; untuk hasil akurat.
+                      </p>
+                    </div>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setInputMode("paste")}
+                    className="gap-1.5 shrink-0 border-amber-400/70 text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-900/40"
+                  >
+                    <ClipboardPaste className="w-3.5 h-3.5" />
+                    Pindah ke Tempel Teks
+                  </Button>
+                </div>
+              )}
               <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                 <div>
                   <p className="text-sm font-semibold flex items-center gap-2">
