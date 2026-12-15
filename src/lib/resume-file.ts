@@ -213,8 +213,11 @@ export const APP_STORAGE_KEYS = [
   "resume_style",
   "resume_layout",
   "job_analysis",
-  "maganghub_banner_dismissed",
+  "maganghub_banner_dismissed", // legacy cleanup
   "donation_modal_dismissed",
+  "donation_method",
+  "donation_message_rotation",
+  "donation_message_last",
   "resume_sections_open",
   "theme",
 ] as const

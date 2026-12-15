@@ -3,23 +3,33 @@ import Link from "next/link"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
 import { SITE_URL } from "@/lib/site"
+import { buildPageMetadata, getSeoPage } from "@/lib/seo/pages"
 
-export const metadata: Metadata = {
-  title: "Kebijakan Privasi",
-  description:
-    "Bagaimana LolosCV memperlakukan data CV kamu: disimpan di browser, permintaan AI lewat server sekali lewat tanpa disimpan, tanpa pelacakan.",
-}
+export const metadata: Metadata = buildPageMetadata("/privacy")
 
-const breadcrumbJsonLd = {
+const PAGE = getSeoPage("/privacy")
+const PAGE_URL = `${SITE_URL}/privacy`
+
+const structuredData = {
   "@context": "https://schema.org",
-  "@type": "BreadcrumbList",
-  itemListElement: [
-    { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+  "@graph": [
     {
-      "@type": "ListItem",
-      position: 2,
-      name: "Kebijakan Privasi",
-      item: `${SITE_URL}/privacy`,
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Beranda", item: SITE_URL },
+        { "@type": "ListItem", position: 2, name: "Kebijakan Privasi", item: PAGE_URL },
+      ],
+    },
+    {
+      "@type": "WebPage",
+      "@id": `${PAGE_URL}#webpage`,
+      url: PAGE_URL,
+      name: `${PAGE.title} | LolosCV`,
+      description: PAGE.description,
+      inLanguage: "id-ID",
+      datePublished: "2026-11-04",
+      dateModified: "2026-12-15",
+      isPartOf: { "@id": `${SITE_URL}/#website` },
     },
   ],
 }
@@ -33,8 +43,10 @@ const storageKeys = [
   { key: "resume_layout", desc: "pengaturan tata letak CV." },
   { key: "resume_data_before_generate", desc: "salinan cadangan CV sebelum fitur generate dijalankan, untuk tombol urungkan." },
   { key: "resume_sections_open", desc: "posisi bagian form yang terbuka." },
-  { key: "maganghub_banner_dismissed", desc: "penanda bahwa kamu sudah menutup banner kampanye." },
   { key: "donation_modal_dismissed", desc: "penanda bahwa kamu memilih tidak ditawari donasi lagi." },
+  { key: "donation_method", desc: "pilihan metode donasi terakhir pada kartu dukungan (Saweria atau QRIS)." },
+  { key: "donation_message_rotation", desc: "antrean acak pesan dukungan setelah simpan CV agar pesan tidak langsung berulang." },
+  { key: "donation_message_last", desc: "penanda pesan dukungan terakhir yang ditampilkan." },
   { key: "theme", desc: "pilihan tema terang atau gelap." },
 ]
 
@@ -63,11 +75,11 @@ export default function PrivacyPage() {
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbJsonLd) }}
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
       />
       <Navbar />
       <main id="main">
-        <article className="mx-auto max-w-3xl px-4 py-16 md:py-20">
+        <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
           <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
             <Link href="/" className="hover:text-foreground">
               Beranda
@@ -79,7 +91,7 @@ export default function PrivacyPage() {
           </nav>
 
           <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
-            Diperbarui 4 November 2026
+            Diperbarui 15 Desember 2026
           </span>
           <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
             Kebijakan Privasi
@@ -90,7 +102,7 @@ export default function PrivacyPage() {
             dan kami tidak memakai pelacakan apa pun.
           </p>
           <p className="mt-4 text-sm text-muted-foreground">
-            Tanggal berlaku: 4 November 2026. Kebijakan ini bisa diperbarui sewaktu-waktu mengikuti
+            Tanggal berlaku: 15 Desember 2026. Kebijakan ini bisa diperbarui sewaktu-waktu mengikuti
             perubahan fitur; tanggal di atas akan disesuaikan bila isinya berubah.
           </p>
 
@@ -108,9 +120,11 @@ export default function PrivacyPage() {
             <p>
               Fitur AI di LolosCV (analisis lowongan, generate isi CV, optimasi, surat lamaran) itu
               opsional dan memakai kunci API milikmu sendiri. Saat kamu menjalankan fitur tersebut,
-              isi CV dan kunci API-mu diteruskan sekali lewat server LolosCV (endpoint
-              <span className="mx-1 font-mono text-sm">/api/proxy</span>
-              ke penyedia AI yang kamu pilih, misalnya OpenAI, Anthropic, atau Google, untuk
+              isi CV dan kunci API-mu diteruskan sekali lewat server LolosCV (endpoint{" "}
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px] text-foreground">
+                /api/proxy
+              </code>
+              ) ke penyedia AI yang kamu pilih, misalnya OpenAI, Anthropic, atau Google, untuk
               dieksekusi. Permintaan ini tidak disimpan, tidak dicatat, dan tidak dipakai untuk
               analitik apa pun oleh LolosCV.
             </p>
@@ -137,7 +151,7 @@ export default function PrivacyPage() {
               LolosCV gratis dan donasi via Saweria sepenuhnya opsional. Bila kamu berdonasi dan
               pesannya tampil di leaderboard, nama (atau alias), nominal donasi, dan pesan yang
               kamu tulis disimpan di database key-value Vercel untuk menampilkan leaderboard
-              donatur. Alamat email donator hanya dipakai untuk verifikasi pembayaran dan tidak
+              donatur. Alamat email donatur hanya dipakai untuk verifikasi pembayaran dan tidak
               disimpan oleh LolosCV.
             </p>
           </Section>
@@ -187,8 +201,8 @@ export default function PrivacyPage() {
               pembersihan data situs.
             </p>
             <p>
-              Bila ada pertanyaan soal kebijakan ini, hubungi kontak yang tercantum di{" "}
-              <Link href="/tentang" className="font-medium text-primary hover:underline">
+              Bila ada pertanyaan soal kebijakan ini, lihat informasi kontak dan masukan di{" "}
+              <Link href="/tentang#kontak" className="font-medium text-primary hover:underline">
                 halaman Tentang
               </Link>
               .
