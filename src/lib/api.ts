@@ -1099,6 +1099,7 @@ export function normalizeResumeData(r: any): ResumeData {
       location: String(p.location || r?.location || "").trim(),
       linkedin: cleanUrlField(p.linkedin || r?.linkedin),
       portfolio: cleanUrlField(p.portfolio || r?.portfolio),
+      github: cleanUrlField(p.github || r?.github),
       photo: p.photo ? String(p.photo) : undefined,
     },
     summary: typeof r?.summary === "string" ? r.summary.trim() : (Array.isArray(r?.summary) ? r.summary.join("\n").trim() : ""),
@@ -1770,6 +1771,7 @@ export async function generateCoverLetter(
   resume: ResumeData,
   jobPosting: JobPosting | string | null,
   lang: "id" | "en" = "id",
+  existingDraft?: string,
 ): Promise<string> {
   const config = getApiConfig()
   if (!config) throw new Error(API_NOT_CONFIGURED_ERROR)
@@ -1781,9 +1783,10 @@ export async function generateCoverLetter(
     jobContextFallback: typeof jobPosting === "string" ? jobPosting : "",
     lang,
     today: new Date(),
+    existingDraft,
   })
 
-  const raw = await callLLM(prompt, systemPrompt, config, { temperature: 0.3, jsonMode: false })
+  const raw = await callLLM(prompt, systemPrompt, config, { temperature: 0.35, jsonMode: false })
   return cleanPlainTextLLMOutput(raw)
 }
 

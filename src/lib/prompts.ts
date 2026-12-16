@@ -64,6 +64,7 @@ export function serializeResumeForLLM(resume: ResumeData): Record<string, unknow
     location: p.location,
     linkedin: p.linkedin,
     portfolio: p.portfolio,
+    github: p.github,
     // photo intentionally omitted
   })
 
@@ -230,7 +231,7 @@ export function wrapSourceJd(job: JobPosting, opts?: { includeBenefits?: boolean
 }
 
 export function wrapUntrustedTag(
-  tag: "source_cv" | "source_jd" | "source_text",
+  tag: "source_cv" | "source_jd" | "source_text" | "existing_draft",
   content: string,
 ): string {
   return `<${tag}>\n${content}\n</${tag}>`
@@ -657,10 +658,15 @@ export function buildCoverLetterPrompt(params: {
   jobContextFallback?: string
   lang: "id" | "en"
   today?: Date
+  existingDraft?: string
 }): { systemPrompt: string; prompt: string } {
   const isEn = params.lang === "en"
   const today = params.today || new Date()
   const formattedDate = isEn ? formatDateEnglish(today) : formatTanggalIndonesia(today)
+  const draft = (params.existingDraft ?? "").trim()
+  const draftBlock = draft
+    ? `\n\n${wrapUntrustedTag("existing_draft", draft.slice(0, 4000))}`
+    : ""
 
   const sourceBlock = wrapSourceCv(params.resume)
   const jdBlock = params.jobPosting
@@ -678,50 +684,61 @@ COVER LETTER RULES:
 - Target length: 220-320 words.
 - Every achievement, tool, degree, project, and metric cited MUST come directly from <source_cv>.
 - If <source_cv> lacks a requirement from <source_jd>, do NOT pretend the candidate has it; focus on real transferable evidence from <source_cv>.
-- Avoid stiff openings ("I am writing to express my keen interest...") and generic closings ("I am a fast learner and team player ready to hit the ground running"). Be direct, specific, and human.`
+- Avoid stiff openings ("I am writing to express my keen interest...") and generic closings ("I am a fast learner and team player ready to hit the ground running"). Be direct, specific, and human.${
+  draft
+    ? "\n- When <existing_draft> is provided, REWRITE and elevate its phrasing so it reads far more naturally, persuasively, and cohesively than a mechanical template, while preserving the candidate's intent and keeping every fact strictly grounded in <source_cv>."
+    : ""
+}`
 
-    const prompt = `Write a formal English cover letter dated ${formattedDate}.
+    const prompt = `${draft ? `Rewrite and polish the cover letter in <existing_draft> into a sharper, more natural modern English cover letter dated ${formattedDate}.` : `Write a modern, engaging English cover letter dated ${formattedDate}.`}
+
+Note: The candidate's letterhead (full name, headline, and contact links) is already rendered automatically at the top of the document, so do NOT repeat a contact header block. Start directly with the date line.
 
 Structure:
 1. Date line: ${formattedDate}
-2. Greeting (e.g. "Dear Hiring Team at [Company]," or "Dear Hiring Manager,")
-3. Opening paragraph: state the exact position applied for, the company (if provided in <source_jd>), and the candidate's core relevant background from <source_cv>.
-4. 1-2 focused body paragraphs: connect concrete experience, projects, education, and skills from <source_cv> to key needs in <source_jd>. Cite real facts only.
-5. Short closing paragraph: state availability for an interview and thank the reader directly.
-6. Sign-off ("Sincerely,") and the candidate's full name from <source_cv>.
+2. Greeting (e.g. "Dear [Company] Hiring Team," or "Dear Hiring Team,")
+3. Opening paragraph: hook the reader directly — state the role applied for, the company (if provided in <source_jd>), and the candidate's relevant core strength from <source_cv>.
+4. 1-2 focused body paragraphs: weave concrete experience, projects, education, and skills from <source_cv> into a cohesive narrative aligned with <source_jd>. Cite real facts only.
+5. Warm, confident closing paragraph: invite an interview conversation and thank the reader directly.
+6. Sign-off ("Best regards,") and the candidate's full name from <source_cv>.
 
 ${sourceBlock}
 
-${jdBlock}`
+${jdBlock}${draftBlock}`
 
     return { systemPrompt, prompt }
   }
 
-  const systemPrompt = `Anda adalah penulis surat lamaran kerja profesional berbahasa Indonesia yang lugas, sopan, dan natural. Keluarkan HANYA teks surat lamaran polos tanpa markdown, tanpa tanda bintang/pagar, dan tanpa komentar pembuka atau penutup di luar isi surat.
+  const systemPrompt = `Anda adalah penulis cover letter profesional berbahasa Indonesia yang modern, hangat, lugas, dan mengalir alami — BUKAN gaya surat dinas kaku. Keluarkan HANYA teks isi cover letter polos tanpa markdown, tanpa tanda bintang/pagar, dan tanpa komentar pembuka atau penutup di luar isi surat.
 
 ${getGroundingAndAntiSlopBlock("id")}
 
-ATURAN SURAT LAMARAN:
-- Panjang ideal: 230-330 kata.
+ATURAN COVER LETTER:
+- Panjang ideal: 220-320 kata.
+- Gaya bahasa: modern, profesional, natural, dan percaya diri (hindari pembuka kaku seperti "Dengan surat ini, saya yang bertanda tangan di bawah ini...", hindari blok birokratis "Perihal:/Lampiran: 1 berkas").
 - Setiap bukti pengalaman, proyek, pendidikan, alat, dan angka yang disebut WAJIB berasal langsung dari <source_cv>.
 - Jika ada syarat di <source_jd> yang tidak dimiliki kandidat di <source_cv>, JANGAN dikarang; fokus pada bukti nyata yang paling relevan dari <source_cv>.
-- Hindari pengulangan kata kaku ("Melalui... Melalui..."), hindari klaim klise ("pekerja keras, jujur, disiplin, siap bekerja di bawah tekanan"), dan hindari "di mana" sebagai terjemahan "where".`
+- Hindari pengulangan kata kaku ("Melalui... Melalui..."), hindari klaim klise ("pekerja keras, jujur, disiplin, siap bekerja di bawah tekanan"), dan hindari "di mana" sebagai terjemahan "where".${
+  draft
+    ? "\n- Jika <existing_draft> disertakan, TULIS ULANG dan tingkatkan kualitas redaksinya agar alur kalimatnya jauh lebih mengalir, tajam, persuasif, dan profesional dibanding kerangka manual — sambil tetap menjaga maksud kandidat dan 100% setia pada fakta di <source_cv>."
+    : ""
+}`
 
-  const prompt = `Tulis surat lamaran kerja formal Bahasa Indonesia bertanggal ${formattedDate}.
+  const prompt = `${draft ? `Tulis ulang dan perbaiki draf di <existing_draft> menjadi cover letter Bahasa Indonesia modern yang lebih natural, mengalir, dan meyakinkan bertanggal ${formattedDate}.` : `Tulis cover letter Bahasa Indonesia modern yang profesional dan mengalir bertanggal ${formattedDate}.`}
 
-Struktur standar surat lamaran Indonesia:
+Catatan: Kop surat kandidat (nama lengkap, headline, dan kontak) sudah ditampilkan otomatis di bagian atas dokumen, jadi JANGAN ulangi blok kontak di awal surat. Mulai langsung dari kota & tanggal.
+
+Struktur cover letter modern:
 1. Kota (dari lokasi di <source_cv> bila ada) dan tanggal: ${formattedDate}
-2. Kepada Yth. Tim Rekrutmen / HRD [Nama Perusahaan dari <source_jd> bila ada]
-3. Baris "Perihal: Lamaran Posisi [posisi]" dan "Lampiran: 1 berkas"
-4. Salam pembuka: "Dengan hormat,"
-5. Paragraf pembuka: perkenalkan diri secara langsung, sebutkan posisi yang dilamar, perusahaan, dan sumber lowongan bila tersedia di <source_jd>.source.
-6. Dua paragraf isi: hubungkan pengalaman, organisasi/proyek, pendidikan, dan keahlian nyata dari <source_cv> dengan kebutuhan utama di <source_jd>. Sebutkan HANYA bukti yang ada di <source_cv>.
-7. Paragraf penutup singkat: nyatakan kesediaan mengikuti wawancara dan ucapkan terima kasih.
-8. Salam penutup ("Hormat saya,") diikuti nama lengkap kandidat dari <source_cv>.
+2. Sapaan ringkas dan profesional: "Yth. Tim Rekrutmen [Nama Perusahaan dari <source_jd> bila ada]," (atau "Yth. Tim Rekrutmen," bila perusahaan kosong)
+3. Paragraf pembuka: langsung tunjukkan ketertarikan pada posisi dan perusahaan, serta nilai utama kandidat berdasarkan latar belakang nyata di <source_cv>.
+4. Dua paragraf isi yang mengalir: ceritakan pengalaman, proyek, organisasi, pendidikan, dan keahlian nyata dari <source_cv> yang paling relevan dengan kebutuhan di <source_jd>. Sebutkan HANYA bukti yang ada di <source_cv>.
+5. Paragraf penutup hangat & percaya diri: ajak diskusi lebih lanjut lewat wawancara dan ucapkan terima kasih.
+6. Salam penutup ("Salam hangat,") diikuti nama lengkap kandidat dari <source_cv>.
 
 ${sourceBlock}
 
-${jdBlock}`
+${jdBlock}${draftBlock}`
 
   return { systemPrompt, prompt }
 }

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import {
-  Mail, FileText, Printer, Sparkles, KeyRound, Loader2, CheckCircle2, AlertCircle, X, AlertTriangle, ListChecks,
+  FileText, Printer, PenLine, KeyRound, Loader2, CheckCircle2, AlertCircle, X, AlertTriangle, ListChecks,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -141,9 +141,9 @@ function collectRankedSkills(resume: ResumeData, targetTokens: Set<string>, limi
   return rankByRelevance(deduped, (s) => s, targetTokens).slice(0, limit)
 }
 
-// Generator kerangka surat deterministik (gratis, tanpa API). Semua isi
-// diambil dari data CV apa adanya dan diurutkan berdasarkan relevansi terhadap
-// lowongan target.
+// Generator cover letter modern deterministik (gratis, tanpa API). Semua isi
+// diambil dari data CV apa adanya, disusun dengan gaya cover letter yang
+// hangat, profesional, dan mengalir (bukan gaya surat dinas kaku).
 function buildManualLetter(
   resume: ResumeData,
   position: string,
@@ -153,6 +153,7 @@ function buildManualLetter(
 ): string {
   const pi = resume.personalInfo
   const city = pi.location ? pi.location.split(",")[0].trim() : ""
+  const headline = (pi.headline ?? "").trim()
   const targetJobText = [
     position,
     ...(job?.keyRequirements || []),
@@ -188,86 +189,104 @@ function buildManualLetter(
     const lines: string[] = []
     lines.push(city ? `${city}, ${dateStr}` : dateStr)
     lines.push("")
-    lines.push(orgName ? `Dear Hiring Team at ${orgName},` : "Dear Hiring Manager,")
+    lines.push(orgName ? `Dear ${orgName} Hiring Team,` : "Dear Hiring Team,")
     lines.push("")
 
-    lines.push(
-      `I am writing to apply for the ${role} position` +
-      (orgName ? ` at ${orgName}` : "") +
-      (sourceLabel ? `, as listed on ${sourceLabel}` : "") +
-      `. Enclosed is my CV outlining my background` +
-      (topSkills.length > 0 ? `, including hands-on work with ${topSkills.slice(0, 3).join(", ")}` : "") +
-      `.`,
-    )
-    lines.push("")
-
-    if (resume.summary.trim()) {
-      const cleanSummary = stripTrailingPeriod(resume.summary.trim())
-      lines.push(`${cleanSummary}.`)
-      lines.push("")
+    // Opening paragraph: warm, direct hook
+    const openingParts: string[] = [
+      `I am excited to apply for the ${role} position` +
+        (orgName ? ` at ${orgName}` : "") +
+        (sourceLabel ? `, which I came across on ${sourceLabel}` : "") +
+        `.`,
+    ]
+    if (headline && topSkills.length > 0) {
+      openingParts.push(
+        `As a ${headline} with hands-on experience in ${topSkills.slice(0, 3).join(", ")}, I enjoy turning complex needs into practical results and would love to bring that focus to your team.`,
+      )
+    } else if (resume.summary.trim()) {
+      openingParts.push(`${stripTrailingPeriod(resume.summary.trim())}.`)
     } else if (resume.education.length > 0) {
       const e = resume.education[0]
       const study = [e.degree, e.field].map((x) => x.trim()).filter(Boolean).join(" in ")
-      lines.push(
-        `I hold a background in ${study || "my field of study"}` +
-        (e.institution ? ` from ${e.institution}` : "") +
-        (e.gpa ? ` (GPA ${e.gpa})` : "") +
-        `.`,
+      openingParts.push(
+        `With an academic background in ${study || "my field"}` +
+          (e.institution ? ` from ${e.institution}` : "") +
+          (topSkills.length > 0 ? ` and practical skills in ${topSkills.slice(0, 3).join(", ")}` : "") +
+          `, I am eager to contribute meaningfully to this role.`,
       )
-      lines.push("")
     }
+    lines.push(openingParts.join(" "))
+    lines.push("")
 
-    const proof: string[] = []
+    // Body paragraph 1: concrete highlights with varied natural transitions
+    const highlights: string[] = []
     for (const e of rankedExperiences) {
-      if (proof.length >= 3) break
+      if (highlights.length >= 2) break
       const detail = stripTrailingPeriod(firstBulletLine(e.description))
       const roleCtx = [e.position, e.company ? `at ${e.company}` : ""].filter(Boolean).join(" ")
-      if (roleCtx && detail) {
-        proof.push(`As ${roleCtx}, I ${lowerFirstSafe(detail)}.`)
-      } else if (roleCtx) {
-        proof.push(`I worked as ${roleCtx}.`)
+      if (!roleCtx) continue
+      const lead = highlights.length === 0 ? `In my role as ${roleCtx}` : `Previously as ${roleCtx}`
+      if (detail) {
+        highlights.push(`${lead}, I ${lowerFirstSafe(detail)}.`)
+      } else {
+        highlights.push(`${lead}, I took ownership of core day-to-day deliverables and team execution.`)
       }
     }
     for (const p of rankedProjects) {
-      if (proof.length >= 3) break
+      if (highlights.length >= 3) break
       const detail = stripTrailingPeriod(firstBulletLine(p.description))
       const projLabel = p.name.trim() ? `the ${p.name.trim()} project` : "a recent project"
+      const lead = highlights.length === 0 ? `On ${projLabel}` : `Beyond that, on ${projLabel}`
       if (detail) {
-        proof.push(`On ${projLabel}, I ${lowerFirstSafe(detail)}.`)
+        highlights.push(`${lead}, I ${lowerFirstSafe(detail)}.`)
       } else if (p.name.trim()) {
-        proof.push(`I contributed to ${projLabel}.`)
+        const techs = (p.technologies || []).filter(Boolean)
+        highlights.push(
+          techs.length > 0
+            ? `${lead}, I worked with ${techs.slice(0, 4).join(", ")} to deliver the solution.`
+            : `${lead}, I contributed directly from planning through delivery.`,
+        )
       }
     }
     for (const o of rankedOrgs) {
-      if (proof.length >= 3) break
+      if (highlights.length >= 3) break
       const detail = stripTrailingPeriod(firstBulletLine(o.description))
       const orgCtx = [o.position, o.organization ? `at ${o.organization}` : ""].filter(Boolean).join(" ")
       if (orgCtx && detail) {
-        proof.push(`In ${orgCtx}, I ${lowerFirstSafe(detail)}.`)
+        highlights.push(`Through my involvement as ${orgCtx}, I also ${lowerFirstSafe(detail)}.`)
       }
     }
-    if (proof.length > 0) {
-      lines.push(proof.join(" "))
+    if (highlights.length > 0) {
+      lines.push(highlights.join(" "))
       lines.push("")
     }
 
+    // Body paragraph 2: skills & summary bridge
+    const bridgeParts: string[] = []
+    if (headline && resume.summary.trim()) {
+      bridgeParts.push(`${stripTrailingPeriod(resume.summary.trim())}.`)
+    }
     if (topSkills.length > 0) {
-      lines.push(`My core working tools and skills include ${topSkills.join(", ")}.`)
+      bridgeParts.push(
+        `Day to day, I work comfortably with ${topSkills.join(", ")}, and I am ready to adapt quickly to support ${orgName ? `${orgName}'s` : "your team's"} priorities.`,
+      )
+    }
+    if (bridgeParts.length > 0) {
+      lines.push(bridgeParts.join(" "))
       lines.push("")
     }
 
     lines.push(
-      "I welcome the opportunity to discuss how my background aligns with this role in an interview. Thank you for your time and consideration.",
+      `I would welcome the chance to discuss how my background aligns with the ${role} role in an interview. Thank you for your time and consideration.`,
     )
     lines.push("")
-    lines.push("Sincerely,")
-    lines.push("")
+    lines.push("Best regards,")
     lines.push("")
     lines.push(name)
     return lines.join("\n")
   }
 
-  // Indonesian formal cover letter (clean, natural, zero clichés, zero "di mana")
+  // Modern Indonesian cover letter (hangat, mengalir, profesional — bukan surat dinas kaku)
   const name = pi.fullName.trim() || "[Nama Lengkap sesuai CV]"
   const posisi = position.trim() || "[Posisi yang dilamar]"
   const perusahaan = company.trim()
@@ -277,120 +296,160 @@ function buildManualLetter(
   const lines: string[] = []
   lines.push(city ? `${city}, ${tanggal}` : tanggal)
   lines.push("")
-
-  if (perusahaan) {
-    lines.push("Kepada Yth.")
-    lines.push(`Tim Rekrutmen / HRD ${perusahaan}`)
-    lines.push("")
-  }
-
-  lines.push(`Perihal: Lamaran Posisi ${posisi}`)
-  lines.push("Lampiran: 1 berkas")
-  lines.push("")
-  lines.push("Dengan hormat,")
+  lines.push(perusahaan ? `Yth. Tim Rekrutmen ${perusahaan},` : "Yth. Tim Rekrutmen,")
   lines.push("")
 
-  const sumberPhrase = sourceLabel ? ` berdasarkan informasi lowongan dari ${sourceLabel}` : ""
-  lines.push(
-    `Dengan surat ini, saya ${name} mengajukan lamaran untuk posisi ${posisi}` +
-    (perusahaan ? ` di ${perusahaan}` : "") +
-    `${sumberPhrase}. Bersama surat ini saya lampirkan CV yang merangkum latar belakang pendidikan, pengalaman, dan keahlian saya.`,
-  )
-  lines.push("")
-
-  // Paragraf isi 1: ringkasan dari CV (tanpa menyambung "adalah saya..."), atau pendidikan
+  // Paragraf 1: pembuka cover letter yang natural dan langsung ke nilai kandidat
+  const sumberPhrase = sourceLabel ? ` yang saya temukan melalui ${sourceLabel}` : ""
+  const pembukaParts: string[] = [
+    `Saya tertarik melamar posisi ${posisi}` +
+      (perusahaan ? ` di ${perusahaan}` : "") +
+      `${sumberPhrase}.`,
+  ]
   const rawSummary = resume.summary.trim()
-  if (rawSummary) {
+  let usedSummaryInOpening = false
+
+  if (headline && topSkills.length > 0) {
+    pembukaParts.push(
+      `Dengan latar belakang sebagai ${headline} serta pengalaman praktis menggunakan ${topSkills.slice(0, 3).join(", ")}, saya bersemangat untuk membawa kontribusi nyata bagi tim${perusahaan ? ` ${perusahaan}` : ""}.`,
+    )
+  } else if (rawSummary) {
     const cleanSummary = stripTrailingPeriod(rawSummary)
-    if (/^(?:saya|i\b|lulusan|mahasiswa|pengembang|analis|staf)/i.test(cleanSummary)) {
-      lines.push(`${cleanSummary}.`)
-    } else {
-      lines.push(`Latar belakang saya mencakup ${lowerFirstSafe(cleanSummary)}.`)
-    }
-    lines.push("")
+    pembukaParts.push(`${cleanSummary}.`)
+    usedSummaryInOpening = true
   } else if (resume.education.length > 0) {
     const e = resume.education[0]
     const jurusan = [e.degree, e.field].map((x) => x.trim()).filter(Boolean).join(" ")
-    lines.push(
-      `Saya memiliki latar belakang pendidikan ${jurusan || "sesuai jenjang terakhir"}` +
-      (e.institution ? ` di ${e.institution}` : "") +
-      (e.gpa ? ` dengan IPK ${e.gpa}` : "") +
-      `.`,
+    pembukaParts.push(
+      `Berbekal latar belakang ${jurusan || "pendidikan saya"}` +
+        (e.institution ? ` dari ${e.institution}` : "") +
+        (topSkills.length > 0 ? ` dan keahlian di bidang ${topSkills.slice(0, 3).join(", ")}` : "") +
+        `, saya siap belajar cepat dan berkontribusi langsung pada target tim.`,
     )
-    lines.push("")
   }
+  lines.push(pembukaParts.join(" "))
+  lines.push("")
 
-  // Paragraf isi 2: maksimal 3 bukti terkuat diurutkan berdasarkan relevansi lowongan
-  const bukti: string[] = []
+  // Paragraf 2: highlight pengalaman, proyek, organisasi dengan transisi yang variatif & mengalir
+  const cerita: string[] = []
   for (const e of rankedExperiences) {
-    if (bukti.length >= 3) break
+    if (cerita.length >= 2) break
     const detail = stripTrailingPeriod(firstBulletLine(e.description))
     const roleLabel = e.position.trim() || "staf"
     const compLabel = e.company.trim()
-    const prefix = compLabel ? `Saat bertugas sebagai ${roleLabel} di ${compLabel}` : `Saat bertugas sebagai ${roleLabel}`
+    const roleCtx = compLabel ? `${roleLabel} di ${compLabel}` : roleLabel
+    const lead = cerita.length === 0 ? `Dalam peran saya sebagai ${roleCtx}` : `Sebelumnya sebagai ${roleCtx}`
     if (!detail) {
-      bukti.push(`${prefix}, saya menangani tugas operasional utama di bidang tersebut.`)
+      cerita.push(`${lead}, saya bertanggung jawab langsung atas kelancaran operasional dan target tim.`)
     } else if (looksEnglishBullet(detail)) {
-      bukti.push(`${prefix}, lingkup kerja utama saya meliputi: "${detail}".`)
+      cerita.push(`${lead}, fokus utama saya meliputi ${detail}.`)
     } else {
-      bukti.push(`${prefix}, saya ${lowerFirstSafe(detail)}.`)
+      cerita.push(`${lead}, saya ${lowerFirstSafe(detail)}.`)
     }
   }
   for (const p of rankedProjects) {
-    if (bukti.length >= 3) break
+    if (cerita.length >= 3) break
     const detail = stripTrailingPeriod(firstBulletLine(p.description))
     const projName = p.name.trim()
-    const projIntro = projName ? `Pada proyek ${projName}` : "Pada salah satu proyek yang saya kerjakan"
     if (!detail && !projName) continue
+    const lead =
+      cerita.length === 0
+        ? projName ? `Pada proyek ${projName}` : "Pada proyek yang saya kerjakan"
+        : projName ? `Selain itu, pada proyek ${projName}` : "Selain itu, pada salah satu proyek yang saya kerjakan"
     if (!detail) {
       const techs = (p.technologies || []).filter(Boolean)
-      bukti.push(
+      cerita.push(
         techs.length > 0
-          ? `${projIntro}, saya menggunakan ${techs.slice(0, 4).join(", ")}.`
-          : `Saya mengerjakan proyek ${projName}.`,
+          ? `${lead}, saya memanfaatkan ${techs.slice(0, 4).join(", ")} untuk menyelesaikan kebutuhan proyek.`
+          : `${lead}, saya terlibat aktif dari tahap perancangan hingga penyelesaian.`,
       )
     } else if (looksEnglishBullet(detail)) {
-      bukti.push(`${projIntro}, kontribusi utama saya mencakup: "${detail}".`)
+      cerita.push(`${lead}, saya turut menangani ${detail}.`)
     } else {
-      bukti.push(`${projIntro}, saya ${lowerFirstSafe(detail)}.`)
+      cerita.push(`${lead}, saya juga ${lowerFirstSafe(detail)}.`)
     }
   }
   for (const o of rankedOrgs) {
-    if (bukti.length >= 3) break
+    if (cerita.length >= 3) break
     const detail = stripTrailingPeriod(firstBulletLine(o.description))
     const roleLabel = o.position.trim() || "anggota"
     const orgLabel = o.organization.trim()
-    const prefix = orgLabel ? `Di ${orgLabel} sebagai ${roleLabel}` : `Sebagai ${roleLabel} di organisasi`
-    if (!detail) {
-      bukti.push(`${prefix}, saya terlibat aktif dalam kegiatan operasional organisasi.`)
-    } else if (looksEnglishBullet(detail)) {
-      bukti.push(`${prefix}, peran utama saya mencakup: "${detail}".`)
+    const orgCtx = orgLabel ? `${roleLabel} di ${orgLabel}` : roleLabel
+    if (!detail) continue
+    if (looksEnglishBullet(detail)) {
+      cerita.push(`Pengalaman kolaborasi tersebut juga saya perkuat sebagai ${orgCtx} dengan kontribusi pada ${detail}.`)
     } else {
-      bukti.push(`${prefix}, saya ${lowerFirstSafe(detail)}.`)
+      cerita.push(`Di luar itu, peran saya sebagai ${orgCtx} turut melatih saya untuk ${lowerFirstSafe(detail)}.`)
     }
   }
-
-  if (topSkills.length > 0) {
-    bukti.push(`Keahlian utama yang saya gunakan dalam pekerjaan sehari-hari meliputi ${topSkills.join(", ")}.`)
-  }
-
-  if (bukti.length > 0) {
-    lines.push(bukti.join(" "))
+  if (cerita.length > 0) {
+    lines.push(cerita.join(" "))
     lines.push("")
   }
 
+  // Paragraf 3: keahlian & relevansi terhadap peran
+  const penguat: string[] = []
+  if (rawSummary && !usedSummaryInOpening) {
+    penguat.push(`${stripTrailingPeriod(rawSummary)}.`)
+  }
+  if (topSkills.length > 0) {
+    penguat.push(
+      `Dalam keseharian kerja, saya terbiasa menggunakan ${topSkills.join(", ")}. Kombinasi pengalaman praktis dan keahlian ini membuat saya yakin dapat beradaptasi cepat serta memberi dampak positif bagi tim${perusahaan ? ` ${perusahaan}` : ""}.`,
+    )
+  }
+  if (penguat.length > 0) {
+    lines.push(penguat.join(" "))
+    lines.push("")
+  }
+
+  // Penutup hangat & percaya diri
   lines.push(
-    "Saya bersedia mengikuti tahap seleksi maupun wawancara untuk menjelaskan pengalaman dan kesiapan saya lebih lanjut.",
+    `Saya akan sangat senang jika berkesempatan berdiskusi lebih lanjut melalui wawancara mengenai bagaimana pengalaman saya dapat mendukung posisi ${posisi} ini. Terima kasih banyak atas waktu dan perhatian Bapak/Ibu.`,
   )
   lines.push("")
-  lines.push("Atas perhatian Bapak/Ibu, saya ucapkan terima kasih.")
-  lines.push("")
-  lines.push("Hormat saya,")
-  lines.push("")
+  lines.push("Salam hangat,")
   lines.push("")
   lines.push(name)
 
   return lines.join("\n")
+}
+
+// Kop surat otomatis dari header CV (tampil di editor maupun saat dicetak ke PDF)
+function CoverLetterHeader({ resume, forPrint = false }: { resume: ResumeData; forPrint?: boolean }) {
+  const pi = resume.personalInfo
+  const contacts = [pi.location, pi.phone && `P: ${pi.phone}`, pi.email].filter(Boolean).join(" | ")
+  const links = [pi.linkedin, pi.portfolio, pi.github].filter(Boolean).join(" | ")
+  if (!pi.fullName.trim() && !contacts && !links) return null
+
+  return (
+    <div
+      className={cn(
+        "cl-letterhead",
+        forPrint
+          ? "border-b border-gray-800 pb-2.5 mb-4"
+          : "border-b border-border bg-muted/35 px-5 py-4",
+      )}
+    >
+      <p className={cn("cl-letterhead-name font-bold tracking-tight text-gray-900", forPrint ? "text-[20px] leading-tight" : "text-lg leading-tight")}>
+        {pi.fullName.trim() || "Nama Lengkap"}
+      </p>
+      {pi.headline?.trim() && (
+        <p className={cn("cl-letterhead-headline font-semibold text-gray-700 mt-0.5", forPrint ? "text-[11px]" : "text-xs")}>
+          {pi.headline.trim()}
+        </p>
+      )}
+      {contacts && (
+        <p className={cn("cl-letterhead-meta text-gray-600 mt-1", forPrint ? "text-[10px]" : "text-[11px]")}>
+          {contacts}
+        </p>
+      )}
+      {links && (
+        <p className={cn("cl-letterhead-meta text-gray-500 mt-0.5", forPrint ? "text-[10px]" : "text-[11px]")}>
+          {links}
+        </p>
+      )}
+    </div>
+  )
 }
 
 // ---------- Komponen ----------
@@ -421,40 +480,59 @@ export function CoverLetter() {
       const raw = safeLocalGet("resume_data")
       if (raw) {
         try { setResume(normalizeResumeData(JSON.parse(raw))) } catch {}
+      } else {
+        setResume(null)
       }
       const storedLang = safeLocalGet("resume_lang")
       if (storedLang === "id" || storedLang === "en") setLetterLang(storedLang)
     }
-    loadResume()
-    const jobRaw = safeLocalGet("job_analysis")
-    if (jobRaw) {
-      try {
-        const parsed = JSON.parse(jobRaw) as JobPosting
-        if (parsed && typeof parsed === "object") {
-          setJob(parsed)
-          if (parsed.position) setPosition((prev) => prev || parsed.position)
-          if (parsed.companyName) setCompany((prev) => prev || parsed.companyName)
-        }
-      } catch {}
+    const loadJob = () => {
+      const jobRaw = safeLocalGet("job_analysis")
+      if (jobRaw) {
+        try {
+          const parsed = JSON.parse(jobRaw) as JobPosting
+          if (parsed && typeof parsed === "object") {
+            setJob(parsed)
+            if (parsed.position) setPosition((prev) => prev || parsed.position)
+            if (parsed.companyName) setCompany((prev) => prev || parsed.companyName)
+          }
+        } catch {}
+      } else {
+        setJob(null)
+      }
     }
+    loadResume()
+    loadJob()
 
     const checkApi = () => setHasApiKey(!!getApiConfig())
     checkApi()
 
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key === "resume_data" || e.key === "resume_lang") loadResume()
+      if (!e.key || e.key === "job_analysis") loadJob()
+      if (!e.key || e.key === "api_config") checkApi()
+    }
+
     window.addEventListener("resume_data_updated", loadResume)
+    window.addEventListener("resume_data_saved", loadResume)
+    window.addEventListener("job_analysis_updated", loadJob)
     window.addEventListener("api_config_changed", checkApi)
+    window.addEventListener("storage", onStorage)
     return () => {
       window.removeEventListener("resume_data_updated", loadResume)
+      window.removeEventListener("resume_data_saved", loadResume)
+      window.removeEventListener("job_analysis_updated", loadJob)
       window.removeEventListener("api_config_changed", checkApi)
+      window.removeEventListener("storage", onStorage)
     }
   }, [])
 
-  // Auto-grow textarea mengikuti tinggi isi.
+  // Auto-grow textarea mengikuti tinggi isi sampai batas nyaman, lalu scroll aktif.
   useEffect(() => {
     const el = textareaRef.current
     if (!el) return
     el.style.height = "auto"
-    el.style.height = `${Math.min(Math.max(el.scrollHeight, 300), 720)}px`
+    el.style.height = `${Math.min(Math.max(el.scrollHeight, 320), 560)}px`
   }, [letter])
 
   const hasResume = !!resume && !isResumeEmpty(resume)
@@ -472,11 +550,16 @@ export function CoverLetter() {
       return
     }
     setLoading(true)
+    const isRewrite = letter.trim().length > 0
     try {
       const effectiveJob = buildEffectiveJob(job, position, company)
-      const text = await generateCoverLetter(resume, effectiveJob, letterLang)
+      const text = await generateCoverLetter(resume, effectiveJob, letterLang, isRewrite ? letter.trim() : undefined)
       setLetter(text)
-      showToast("Surat lamaran berhasil dibuat AI. Periksa dan sesuaikan bila perlu.")
+      showToast(
+        isRewrite
+          ? "Surat lamaran berhasil ditulis ulang oleh AI agar lebih natural & meyakinkan."
+          : "Surat lamaran berhasil dibuat AI. Periksa dan sesuaikan bila perlu."
+      )
     } catch (err: any) {
       const msg = String(err?.message || "kesalahan tak diketahui")
       if (msg.startsWith("API belum dikonfigurasi")) setNeedsApiHelp(true)
@@ -548,47 +631,51 @@ export function CoverLetter() {
   }
 
   return (
-    <section id="surat-lamaran" className="py-24 relative">
+    <section id="surat-lamaran" className="bg-white py-20 md:py-28">
       {toast.show && (
-        <div className="fixed top-20 right-4 z-[100] flex items-start gap-3 pl-3 pr-5 py-3 rounded-2xl shadow-2xl border border-border bg-card text-card-foreground max-w-sm animate-[toast-in_.3s_ease-out]">
+        <div
+          role={toast.type === "error" ? "alert" : "status"}
+          className="fixed top-20 right-4 z-[100] flex items-start gap-3 pl-3 pr-5 py-3 rounded-xl shadow-lift border border-border bg-white text-ink max-w-sm animate-[toast-in_220ms_ease-out]"
+        >
           <div className={cn(
-            "p-2 rounded-xl text-white shrink-0 shadow",
-            toast.type === "success" ? "bg-emerald-500" : "bg-red-500"
+            "p-2 rounded-lg text-white shrink-0",
+            toast.type === "success" ? "bg-success" : "bg-danger"
           )}>
-            {toast.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {toast.type === "success" ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <AlertCircle className="w-4 h-4" aria-hidden="true" />}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-ink">
               {toast.type === "success" ? "Berhasil" : "Gagal"}
             </p>
-            <p className="text-sm font-medium leading-snug mt-0.5">{toast.message}</p>
+            <p className="text-sm leading-snug mt-0.5 text-ink-secondary">{toast.message}</p>
           </div>
         </div>
       )}
 
       {showOverwriteConfirm && (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-[overlay-in_.2s_ease-out]"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0F1E36]/60 p-4 animate-[overlay-in_180ms_ease-out]"
           onClick={() => setShowOverwriteConfirm(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6 animate-[modal-in_.25s_ease-out]"
+            className="relative w-full max-w-md rounded-xl bg-white border border-border shadow-lift p-6 animate-[modal-in_200ms_ease-out]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              type="button"
               onClick={() => setShowOverwriteConfirm(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="absolute top-4 right-4 p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Batal"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
             <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/40 text-amber-600 shrink-0">
-                <AlertTriangle className="w-5 h-5" />
+              <div className="p-2.5 rounded-lg bg-warning-bg text-warning-text border border-warning-border shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-bold">Tulis ulang kerangka? Isi sekarang akan diganti.</h3>
-                <p className="text-sm text-muted-foreground mt-1">
+                <h3 className="font-display text-lg font-semibold text-ink">Tulis ulang kerangka? Isi sekarang akan diganti.</h3>
+                <p className="text-sm text-ink-secondary mt-1">
                   Kerangka baru disusun ulang dari data CV terbaru. Isi surat yang kamu tulis sekarang tidak bisa dikembalikan.
                 </p>
               </div>
@@ -598,7 +685,7 @@ export function CoverLetter() {
                 Batal
               </Button>
               <Button className="flex-1 gap-2" onClick={applyManualLetter}>
-                <FileText className="w-4 h-4" />
+                <FileText className="w-4 h-4" aria-hidden="true" />
                 Ya, Tulis Ulang
               </Button>
             </div>
@@ -607,22 +694,20 @@ export function CoverLetter() {
       )}
 
       <div className="container max-w-4xl">
-        <div className="text-center mb-10">
-          <div className="flex justify-center mb-4">
-            <div className="p-4 rounded-2xl bg-primary text-white shadow-xl">
-              <Mail className="w-8 h-8" />
-            </div>
+        <div className="border-t border-border pt-4 mb-10 max-w-3xl">
+          <div className="flex items-baseline gap-3">
+            <span className="font-display text-sm font-semibold tabular-nums text-[#1565C0]">08</span>
+            <h2 className="font-display text-3xl md:text-4xl font-bold tracking-[-0.02em] text-balance">
+              Surat Lamaran
+            </h2>
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold font-display mb-4">
-            Surat <span className="text-primary">Lamaran</span>
-          </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+          <p className="mt-3 max-w-[62ch] text-[17px] leading-relaxed text-ink-secondary">
             Lampiran wajib bersama CV. Isi otomatis dari CV dan lowongan kamu.
           </p>
-          <p className="mt-2 text-sm">
+          <p className="mt-3 text-sm">
             <Link
               href="/contoh-surat-lamaran"
-              className="text-primary hover:underline underline-offset-4"
+              className="font-semibold text-[#1565C0] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
             >
               Lihat panduan &amp; contoh surat lamaran
             </Link>
@@ -630,11 +715,11 @@ export function CoverLetter() {
         </div>
 
         {!hasResume ? (
-          <Card className="border-dashed border-border/70 bg-muted/30">
+          <Card className="border-dashed bg-muted">
             <CardContent className="py-10 text-center space-y-4">
               <div className="flex justify-center">
-                <div className="p-3 rounded-xl bg-muted text-muted-foreground">
-                  <FileText className="w-6 h-6" />
+                <div className="p-3 rounded-lg bg-white border border-border text-muted-foreground">
+                  <FileText className="w-6 h-6" aria-hidden="true" />
                 </div>
               </div>
               <p className="text-sm text-muted-foreground max-w-md mx-auto">
@@ -642,31 +727,32 @@ export function CoverLetter() {
               </p>
               <Button
                 variant="outline"
-                className="gap-2"
+                className="gap-2 bg-white"
                 onClick={() => document.getElementById("builder")?.scrollIntoView({ behavior: "smooth" })}
               >
-                <FileText className="w-4 h-4" />
+                <FileText className="w-4 h-4" aria-hidden="true" />
                 Isi CV Sekarang
               </Button>
             </CardContent>
           </Card>
         ) : (
-          <Card className="border-border/50">
+          <Card>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <FileText className="w-5 h-5 text-primary" />
+                  <FileText className="w-5 h-5 text-primary" aria-hidden="true" />
                   Surat Lamaran
                 </CardTitle>
-                <div className="inline-flex rounded-lg border border-border bg-muted/40 p-0.5 text-xs">
+                <div className="inline-flex rounded-lg border border-border bg-muted p-1 text-xs" role="group" aria-label="Bahasa surat lamaran">
                   <button
                     type="button"
                     onClick={() => setLetterLang("id")}
+                    aria-pressed={letterLang === "id"}
                     className={cn(
-                      "px-2.5 py-1 rounded-md font-medium transition-colors",
+                      "px-2.5 py-1 rounded-md font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                       letterLang === "id"
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:text-foreground",
+                        ? "bg-white text-ink shadow-card"
+                        : "text-ink-secondary hover:text-ink",
                     )}
                   >
                     Indonesia
@@ -674,11 +760,12 @@ export function CoverLetter() {
                   <button
                     type="button"
                     onClick={() => setLetterLang("en")}
+                    aria-pressed={letterLang === "en"}
                     className={cn(
-                      "px-2.5 py-1 rounded-md font-medium transition-colors",
+                      "px-2.5 py-1 rounded-md font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                       letterLang === "en"
-                        ? "bg-primary text-primary-foreground"
-                        : "text-muted-foreground hover:text-foreground",
+                        ? "bg-white text-ink shadow-card"
+                        : "text-ink-secondary hover:text-ink",
                     )}
                   >
                     English
@@ -693,16 +780,16 @@ export function CoverLetter() {
             </CardHeader>
             <CardContent className="space-y-5">
               {needsApiHelp && (
-                <div className="p-4 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 space-y-3">
+                <div className="p-4 rounded-xl bg-secondary border border-border space-y-3">
                   <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-blue-600 dark:text-blue-400 shrink-0">
-                      <Sparkles className="w-5 h-5" />
+                    <div className="p-2 rounded-lg bg-white border border-border text-primary shrink-0">
+                      <PenLine className="w-5 h-5" aria-hidden="true" />
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-blue-800 dark:text-blue-200">
+                      <p className="text-sm font-semibold text-ink">
                         Surat dengan AI butuh Mesin AI
                       </p>
-                      <p className="text-xs text-blue-700 dark:text-blue-300 mt-1 leading-relaxed">
+                      <p className="text-xs text-ink-secondary mt-1 leading-relaxed">
                         Atur di bagian Mesin AI (10 menit, ada panduan) atau buat kerangka manual gratis.
                       </p>
                     </div>
@@ -710,14 +797,14 @@ export function CoverLetter() {
                   <div className="flex flex-col sm:flex-row gap-2">
                     <Button
                       variant="outline"
-                      className="flex-1 gap-2 border-blue-300 dark:border-blue-700"
+                      className="flex-1 gap-2 bg-white"
                       onClick={() => document.getElementById("api-settings")?.scrollIntoView({ behavior: "smooth" })}
                     >
-                      <KeyRound className="w-4 h-4" />
+                      <KeyRound className="w-4 h-4" aria-hidden="true" />
                       Atur Mesin AI
                     </Button>
                     <Button className="flex-1 gap-2" onClick={applyManualLetter}>
-                      <FileText className="w-4 h-4" />
+                      <FileText className="w-4 h-4" aria-hidden="true" />
                       Buat Kerangka Manual
                     </Button>
                   </div>
@@ -747,34 +834,37 @@ export function CoverLetter() {
 
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <Label htmlFor="cl-letter">Isi surat</Label>
+                  <Label htmlFor="cl-letter">Isi cover letter</Label>
                   <span className={cn(
-                    "text-xs",
-                    wordCount === 0 ? "text-muted-foreground" : wordCount < 200 ? "text-amber-600 dark:text-amber-400" : "text-emerald-600 dark:text-emerald-400"
+                    "text-xs tabular-nums",
+                    wordCount === 0 ? "text-muted-foreground" : wordCount < 180 ? "text-warning-text" : "text-success"
                   )}>
-                    {wordCount > 0 ? `${wordCount} kata (ideal 250-350)` : "Belum ada isi"}
+                    {wordCount > 0 ? `${wordCount} kata (ideal 220-320)` : "Belum ada isi"}
                   </span>
                 </div>
-                <textarea
-                  id="cl-letter"
-                  ref={textareaRef}
-                  value={letter}
-                  onChange={(e) => setLetter(e.target.value)}
-                  placeholder="Klik salah satu tombol di bawah untuk mengisi surat, atau tulis sendiri di sini. Surat bisa kamu sunting bebas sebelum dicetak."
-                  className="w-full min-h-[300px] rounded-xl border-2 border-border bg-background p-4 text-sm leading-relaxed ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 resize-none overflow-hidden"
-                />
+                <div className="rounded-xl border border-input bg-white overflow-hidden focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+                  {resume && <CoverLetterHeader resume={resume} />}
+                  <textarea
+                    id="cl-letter"
+                    ref={textareaRef}
+                    value={letter}
+                    onChange={(e) => setLetter(e.target.value)}
+                    placeholder="Klik salah satu tombol di bawah untuk membuat cover letter, atau tulis sendiri di sini. Kop surat di atas otomatis ikut tercetak saat simpan PDF."
+                    className="w-full min-h-[320px] max-h-[560px] bg-white px-5 py-4 text-sm leading-relaxed placeholder:text-muted-foreground focus-visible:outline-none resize-y overflow-y-auto"
+                  />
+                </div>
               </div>
 
               <div className="flex flex-col sm:flex-row gap-2">
                 <Button onClick={handleGenerateAi} disabled={loading} className="flex-1 gap-2">
                   {loading ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" /> Menulis surat...</>
+                    <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> {letter.trim() ? "Menulis ulang..." : "Menulis surat..."}</>
                   ) : (
-                    <><Sparkles className="w-4 h-4" /> Tulis dengan AI</>
+                    <><PenLine className="w-4 h-4" aria-hidden="true" /> {hasApiKey && letter.trim() ? "Tulis Ulang dengan AI" : "Tulis dengan AI"}</>
                   )}
                 </Button>
                 <Button onClick={handleManualLetter} variant="outline" disabled={loading} className="flex-1 gap-2">
-                  <ListChecks className="w-4 h-4" />
+                  <ListChecks className="w-4 h-4" aria-hidden="true" />
                   Buat Kerangka Manual
                 </Button>
                 <Button
@@ -784,24 +874,27 @@ export function CoverLetter() {
                   className="flex-1 gap-2"
                 >
                   {printing ? (
-                    <><Loader2 className="w-4 h-4 animate-spin" /> Menyiapkan...</>
+                    <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Menyiapkan...</>
                   ) : (
-                    <><Printer className="w-4 h-4" /> Cetak / Simpan PDF</>
+                    <><Printer className="w-4 h-4" aria-hidden="true" /> Cetak / Simpan PDF</>
                   )}
                 </Button>
               </div>
               <p className="text-xs text-muted-foreground">
-                Semua fakta di surat diambil dari data CV kamu, tidak ada pengalaman yang dikarang. Periksa kembali sebelum dikirim.
+                {hasApiKey
+                  ? "Mesin AI aktif — AI bisa menulis surat yang lebih natural & persuasif dari awal, atau menulis ulang kerangka manual agar redaksinya lebih rapi. Semua fakta tetap berasal dari CV kamu."
+                  : "Semua fakta di surat diambil dari data CV kamu, tidak ada pengalaman yang dikarang. Aktifkan Mesin AI jika ingin redaksi ditulis ulang lebih natural menyesuaikan lowongan."}
               </p>
             </CardContent>
           </Card>
         )}
       </div>
 
-      {/* Node tersembunyi yang di-clone saat print: format surat resmi,
-          hitam putih ATS-safe (styling final dari print CSS globals.css). */}
+      {/* Node tersembunyi yang di-clone saat print: kop surat dari header CV +
+          isi cover letter modern, hitam putih ATS-safe (styling di globals.css). */}
       <div id="cover-letter-print" className="hidden" aria-hidden="true">
-        <div style={{ whiteSpace: "pre-wrap" }}>{letter}</div>
+        {resume && <CoverLetterHeader resume={resume} forPrint />}
+        <div className="cl-letter-body" style={{ whiteSpace: "pre-wrap" }}>{letter}</div>
       </div>
     </section>
   )
