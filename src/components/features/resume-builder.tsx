@@ -212,6 +212,30 @@ function asHref(u: string | undefined | null): string {
   return /^https?:\/\//i.test(t) ? t : `https://${t}`
 }
 
+const LANG_URL_RE = /^(?:https?:\/\/|www\.|[a-z0-9-]+(?:\.[a-z0-9-]+)+\/)/i
+
+// Format penyimpanan di languages: string[] tetap kompatibel dengan data lama,
+// parser, dan guardrail. Jika ada link sertifikat, disimpan dengan pemisah " || ".
+function parseLanguageEntry(raw: string): { label: string; url: string } {
+  const str = String(raw ?? "")
+  const dblIdx = str.indexOf(" || ")
+  if (dblIdx !== -1) {
+    return { label: str.slice(0, dblIdx), url: str.slice(dblIdx + 4) }
+  }
+  const pipeIdx = str.lastIndexOf(" | ")
+  if (pipeIdx !== -1) {
+    const candidate = str.slice(pipeIdx + 3).trim()
+    if (LANG_URL_RE.test(candidate)) {
+      return { label: str.slice(0, pipeIdx).trim(), url: candidate }
+    }
+  }
+  return { label: str, url: "" }
+}
+
+function formatLanguageEntry(label: string, url: string): string {
+  return url ? `${label} || ${url}` : label
+}
+
 function eduMeta(edu: ResumeEducation, lang: "id" | "en" = "en"): string {
   const parts = [edu.degree, edu.field].map((v) => (v || "").trim()).filter(Boolean)
   let s = parts.join(" - ")
@@ -379,6 +403,7 @@ export function ResumeBuilder() {
   const [preview, setPreview] = useState(false)
   const [aiLoading, setAiLoading] = useState<string | null>(null)
   const [newLang, setNewLang] = useState("")
+  const [newLangUrl, setNewLangUrl] = useState("")
   const [newCert, setNewCert] = useState("")
   // Draft teks mentah agar koma/parse tidak memangsa ketikan per keystroke.
   // Parsing (split koma/newline) hanya saat blur atau Enter.
@@ -1083,9 +1108,20 @@ export function ResumeBuilder() {
   }
 
   const addLanguage = () => {
-    if (!newLang.trim()) return
-    setResume((prev) => ({ ...prev, languages: [...prev.languages, newLang.trim()] }))
+    const cleanLabel = newLang.trim()
+    if (!cleanLabel) return
+    const entry = formatLanguageEntry(cleanLabel, newLangUrl.trim())
+    setResume((prev) => ({ ...prev, languages: [...prev.languages, entry] }))
     setNewLang("")
+    setNewLangUrl("")
+  }
+
+  const updateLanguage = (index: number, label: string, url: string) => {
+    const entry = formatLanguageEntry(label, url)
+    setResume((prev) => ({
+      ...prev,
+      languages: prev.languages.map((item, i) => (i === index ? entry : item)),
+    }))
   }
 
   const removeLanguage = (index: number) => {
@@ -2075,9 +2111,21 @@ export function ResumeBuilder() {
                           <div style={{ order: orderOf("languages") }}>
                             <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-900 border-b-2 border-gray-400 pb-0.5 mb-1 print:break-after-avoid">{getSectionLabel("languages", resumeLang)}</h3>
                             <ul className="list-disc list-inside space-y-0.5">
-                              {resume.languages.map((lang, i) => (
-                                <li key={i} className="text-[10px] text-gray-700">{lang}</li>
-                              ))}
+                              {resume.languages.map((lang, i) => {
+                                const { label, url } = parseLanguageEntry(lang)
+                                const displayLabel = label.trim()
+                                const cleanUrl = url.trim()
+                                if (!displayLabel) return null
+                                return (
+                                  <li key={i} className="text-[10px] text-gray-700">
+                                    {cleanUrl ? (
+                                      <a href={asHref(cleanUrl)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-gray-900">
+                                        {displayLabel}
+                                      </a>
+                                    ) : displayLabel}
+                                  </li>
+                                )
+                              })}
                             </ul>
                           </div>
                         )}
@@ -2315,9 +2363,21 @@ export function ResumeBuilder() {
                           <div style={{ order: orderOf("languages") }}>
                             <h3 className="text-[11px] font-bold uppercase tracking-wider text-gray-900 border-b-2 border-gray-400 pb-0.5 mb-1 print:break-after-avoid">{getSectionLabel("languages", resumeLang)}</h3>
                             <ul className="list-disc list-inside space-y-0.5">
-                              {resume.languages.map((lang, i) => (
-                                <li key={i} className="text-[10px] text-gray-700">{lang}</li>
-                              ))}
+                              {resume.languages.map((lang, i) => {
+                                const { label, url } = parseLanguageEntry(lang)
+                                const displayLabel = label.trim()
+                                const cleanUrl = url.trim()
+                                if (!displayLabel) return null
+                                return (
+                                  <li key={i} className="text-[10px] text-gray-700">
+                                    {cleanUrl ? (
+                                      <a href={asHref(cleanUrl)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-gray-900">
+                                        {displayLabel}
+                                      </a>
+                                    ) : displayLabel}
+                                  </li>
+                                )
+                              })}
                             </ul>
                           </div>
                         )}
@@ -2536,9 +2596,19 @@ export function ResumeBuilder() {
                           <div style={{ order: orderOf("languages") }}>
                             <h3 className="text-sm font-bold mb-2 inline-block px-3 py-1 rounded-lg text-white" style={{ backgroundColor: pal.main }}>{getSectionLabel("languages", resumeLang)}</h3>
                             <div className="flex flex-wrap gap-2 mt-3">
-                              {resume.languages.map((lang, i) => (
-                                <span key={i} className="text-[11px] px-3 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-300">{lang}</span>
-                              ))}
+                              {resume.languages.map((lang, i) => {
+                                const { label, url } = parseLanguageEntry(lang)
+                                const displayLabel = label.trim()
+                                const cleanUrl = url.trim()
+                                if (!displayLabel) return null
+                                return cleanUrl ? (
+                                  <a key={i} href={asHref(cleanUrl)} target="_blank" rel="noopener noreferrer" className="text-[11px] px-3 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-300 underline underline-offset-2 hover:bg-gray-200">
+                                    {displayLabel}
+                                  </a>
+                                ) : (
+                                  <span key={i} className="text-[11px] px-3 py-1 rounded-full bg-gray-100 text-gray-700 border border-gray-300">{displayLabel}</span>
+                                )
+                              })}
                             </div>
                           </div>
                         )}
@@ -2774,12 +2844,22 @@ export function ResumeBuilder() {
                           <div style={{ order: orderOf("languages") }}>
                             <h3 className="text-[11px] font-bold uppercase tracking-[0.2em] mb-2" style={{ color: pal.main }}>{getSectionLabel("languages", resumeLang)}</h3>
                             <div className="flex flex-wrap gap-x-3 gap-y-1">
-                              {resume.languages.map((lang, i) => (
-                                <span key={i} className="text-[11px] flex items-center gap-1">
-                                  <span className="w-1 h-1 rounded-full inline-block" style={{ backgroundColor: pal.main }} />
-                                  {lang}
-                                </span>
-                              ))}
+                              {resume.languages.map((lang, i) => {
+                                const { label, url } = parseLanguageEntry(lang)
+                                const displayLabel = label.trim()
+                                const cleanUrl = url.trim()
+                                if (!displayLabel) return null
+                                return (
+                                  <span key={i} className="text-[11px] flex items-center gap-1">
+                                    <span className="w-1 h-1 rounded-full inline-block" style={{ backgroundColor: pal.main }} />
+                                    {cleanUrl ? (
+                                      <a href={asHref(cleanUrl)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:opacity-80">
+                                        {displayLabel}
+                                      </a>
+                                    ) : displayLabel}
+                                  </span>
+                                )
+                              })}
                             </div>
                           </div>
                         )}
@@ -3468,28 +3548,61 @@ export function ResumeBuilder() {
                       <div className="space-y-3">
                         {resume.languages.length > 0 ? (
                           <div className="space-y-2">
-                            {resume.languages.map((lang, i) => (
-                              <div key={i} className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-2">
-                                <span className="flex-1 min-w-0 truncate text-sm">{lang}</span>
-                                <ItemMoveButtons onUp={() => moveLanguage(i, -1)} onDown={() => moveLanguage(i, 1)} upDisabled={i === 0} downDisabled={i === resume.languages.length - 1} label={resumeLang === "en" ? "Language" : "Bahasa"} />
-                                <button type="button" onClick={() => removeLanguage(i)} title={resumeLang === "en" ? "Remove" : "Hapus"} aria-label={(resumeLang === "en" ? "Remove language: " : "Hapus bahasa: ") + lang} className="p-2.5 rounded-md text-danger-text hover:bg-danger-bg hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="w-4 h-4" aria-hidden="true" /></button>
-                              </div>
-                            ))}
-                            </div>
+                            {resume.languages.map((lang, i) => {
+                              const { label, url } = parseLanguageEntry(lang)
+                              return (
+                                <div key={i} className="flex flex-col sm:flex-row sm:items-center gap-2 rounded-lg border border-border/50 p-2.5">
+                                  <div className="flex-1 min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                    <Input
+                                      value={label}
+                                      onChange={(e) => updateLanguage(i, e.target.value, url)}
+                                      placeholder={resumeLang === "en" ? "e.g. English (IELTS 7.5)" : "cth. Bahasa Inggris (TOEFL 580)"}
+                                      aria-label={resumeLang === "en" ? `Language ${i + 1}` : `Bahasa ${i + 1}`}
+                                      className="h-9 text-sm"
+                                    />
+                                    <Input
+                                      value={url}
+                                      onChange={(e) => updateLanguage(i, label, e.target.value)}
+                                      placeholder={resumeLang === "en" ? "Certificate link (optional)" : "Link sertifikat (opsional)"}
+                                      aria-label={resumeLang === "en" ? `Certificate link for language ${i + 1}` : `Link sertifikat bahasa ${i + 1}`}
+                                      className="h-9 text-sm"
+                                    />
+                                  </div>
+                                  <div className="flex items-center justify-end gap-1 shrink-0">
+                                    <ItemMoveButtons onUp={() => moveLanguage(i, -1)} onDown={() => moveLanguage(i, 1)} upDisabled={i === 0} downDisabled={i === resume.languages.length - 1} label={resumeLang === "en" ? "Language" : "Bahasa"} />
+                                    <button type="button" onClick={() => removeLanguage(i)} title={resumeLang === "en" ? "Remove" : "Hapus"} aria-label={(resumeLang === "en" ? "Remove language: " : "Hapus bahasa: ") + label} className="p-2.5 rounded-md text-danger-text hover:bg-danger-bg hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="w-4 h-4" aria-hidden="true" /></button>
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
                         ) : (
                           <p className="text-sm text-muted-foreground text-center py-2">{resumeLang === "en" ? "No languages yet." : "Belum ada bahasa."}</p>
                         )}
-                        <div className="flex gap-2">
+                        <div className="flex flex-col sm:flex-row gap-2">
                           <Input
-                            placeholder={resumeLang === "en" ? "Add language..." : "Tambah bahasa..."}
+                            placeholder={resumeLang === "en" ? "Add language (e.g. English - IELTS 7.5)" : "Tambah bahasa (cth. Bahasa Inggris - TOEFL 580)"}
                             className="flex-1"
                             aria-label={resumeLang === "en" ? "Add language" : "Tambah bahasa"}
                             value={newLang}
                             onChange={(e) => setNewLang(e.target.value)}
                             onKeyDown={(e) => e.key === "Enter" && addLanguage()}
                           />
-                          <Button variant="outline" size="sm" onClick={addLanguage}>{resumeLang === "en" ? "Add" : "Tambah"}</Button>
+                          <Input
+                            placeholder={resumeLang === "en" ? "Certificate link (optional)" : "Link sertifikat (opsional)"}
+                            className="flex-1"
+                            aria-label={resumeLang === "en" ? "Certificate link (optional)" : "Link sertifikat (opsional)"}
+                            value={newLangUrl}
+                            onChange={(e) => setNewLangUrl(e.target.value)}
+                            onKeyDown={(e) => e.key === "Enter" && addLanguage()}
+                          />
+                          <Button variant="outline" size="sm" className="shrink-0 sm:h-10" onClick={addLanguage}>{resumeLang === "en" ? "Add" : "Tambah"}</Button>
                         </div>
+                        <p className="text-[11px] text-muted-foreground">
+                          {resumeLang === "en"
+                            ? "If a certificate link is filled, the language item becomes clickable in preview and PDF. Leave blank for plain text."
+                            : "Jika link sertifikat diisi, item bahasa otomatis bisa diklik di preview dan PDF. Kosongkan jika tanpa link."}
+                        </p>
                       </div>
                     </SectionCard>
                   )
