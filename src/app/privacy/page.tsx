@@ -51,7 +51,7 @@ const storageKeys = [
 ]
 
 const preClass =
-  "mt-4 whitespace-pre-wrap rounded-xl border border-border bg-muted/40 p-4 sm:p-6 font-mono text-[12.5px] sm:text-[13.5px] leading-relaxed text-foreground/90"
+  "mt-4 whitespace-pre-wrap rounded-xl border border-border bg-muted p-4 sm:p-6 font-mono text-[12.5px] sm:text-[13.5px] leading-relaxed text-ink/90"
 
 function Section({
   id,
@@ -63,9 +63,9 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className="mt-12 scroll-mt-24">
-      <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">{title}</h2>
-      <div className="space-y-4 leading-relaxed text-muted-foreground">{children}</div>
+    <section id={id} className="mt-12 scroll-mt-24 border-t border-border pt-8">
+      <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">{title}</h2>
+      <div className="space-y-4 leading-relaxed text-ink-secondary">{children}</div>
     </section>
   )
 }
@@ -80,28 +80,28 @@ export default function PrivacyPage() {
       <Navbar />
       <main id="main">
         <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
-            <Link href="/" className="hover:text-foreground">
+          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink-secondary">
+            <Link href="/" className="hover:text-ink">
               Beranda
             </Link>
             <span className="mx-2" aria-hidden="true">
               /
             </span>
-            <span className="text-foreground">Kebijakan Privasi</span>
+            <span className="text-ink">Kebijakan Privasi</span>
           </nav>
 
-          <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
+          <span className="mb-4 inline-block rounded-md border border-border bg-white px-4 py-1.5 text-sm font-medium text-ink-secondary">
             Diperbarui 15 Desember 2026
           </span>
-          <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+          <h1 className="mb-4 font-display text-balance text-3xl font-bold tracking-[-0.02em] sm:text-4xl md:text-5xl">
             Kebijakan Privasi
           </h1>
-          <p className="text-lg leading-relaxed text-muted-foreground">
+          <p className="text-lg leading-relaxed text-ink-secondary">
             Kebijakan ini menjelaskan dengan jujur apa yang terjadi pada datamu saat memakai
             LolosCV. Versi singkatnya: CV-mu disimpan di browser-mu sendiri, bukan di server kami,
             dan kami tidak memakai pelacakan apa pun.
           </p>
-          <p className="mt-4 text-sm text-muted-foreground">
+          <p className="mt-4 text-sm text-ink-secondary">
             Tanggal berlaku: 15 Desember 2026. Kebijakan ini bisa diperbarui sewaktu-waktu mengikuti
             perubahan fitur; tanggal di atas akan disesuaikan bila isinya berubah.
           </p>
@@ -121,7 +121,7 @@ export default function PrivacyPage() {
               Fitur AI di LolosCV (analisis lowongan, generate isi CV, optimasi, surat lamaran) itu
               opsional dan memakai kunci API milikmu sendiri. Saat kamu menjalankan fitur tersebut,
               isi CV dan kunci API-mu diteruskan sekali lewat server LolosCV (endpoint{" "}
-              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px] text-foreground">
+              <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[13px] text-ink">
                 /api/proxy
               </code>
               ) ke penyedia AI yang kamu pilih, misalnya OpenAI, Anthropic, atau Google, untuk
@@ -169,14 +169,14 @@ export default function PrivacyPage() {
               Karena tanpa akun, semua pengaturan dan isian CV disimpan di localStorage browser
               perangkatmu. Berikut daftar kuncinya dan fungsinya masing-masing:
             </p>
-            <div className="rounded-xl border border-border bg-card p-4 sm:p-6">
+            <div className="rounded-xl border border-border bg-white p-4 sm:p-6">
               <ul className="space-y-3 text-sm leading-relaxed">
                 {storageKeys.map((item) => (
                   <li key={item.key}>
-                    <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] text-foreground">
+                    <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-[12px] text-ink">
                       {item.key}
                     </code>
-                    <span className="text-muted-foreground">
+                    <span className="text-ink-secondary">
                       {" "}
                       : {item.desc}
                     </span>
@@ -202,7 +202,7 @@ export default function PrivacyPage() {
             </p>
             <p>
               Bila ada pertanyaan soal kebijakan ini, lihat informasi kontak dan masukan di{" "}
-              <Link href="/tentang#kontak" className="font-medium text-primary hover:underline">
+              <Link href="/tentang#kontak" className="font-medium text-[#1565C0] hover:underline">
                 halaman Tentang
               </Link>
               .
@@ -222,7 +222,7 @@ Donasi             ->  nama, nominal, pesan disimpan di Vercel KV untuk leaderbo
             </pre>
           </Section>
 
-          <div className="mt-14 rounded-xl border border-border bg-card p-4 text-sm leading-relaxed text-muted-foreground">
+          <div className="mt-14 rounded-xl border border-border bg-white p-4 text-sm leading-relaxed text-ink-secondary">
             Catatan jujur: kebijakan ini ditulis sesuai perilaku kode yang berjalan saat ini, bukan
             janji. Kalau ada fitur baru yang mengubah aliran data, halaman ini akan diperbarui dan
             tanggal berlakunya disesuaikan.

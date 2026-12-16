@@ -1,8 +1,10 @@
-import type { Metadata } from "next"
+﻿import type { Metadata } from "next"
 import Link from "next/link"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
+import { TemplatePreview } from "@/components/features/template-previews"
 import { buttonVariants } from "@/components/ui/button"
+import type { ResumeTemplate } from "@/types"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { SITE_URL } from "@/lib/site"
 import { buildPageMetadata, getSeoPage } from "@/lib/seo/pages"
@@ -13,9 +15,20 @@ export const metadata: Metadata = buildPageMetadata("/template-cv-ats")
 const PAGE = getSeoPage("/template-cv-ats")
 const PAGE_URL = `${SITE_URL}/template-cv-ats`
 
-const templates = [
+interface TemplateGuide {
+  slug: string
+  key: ResumeTemplate
+  name: string
+  desc: string
+  kapan: string
+  kelebihan: string[]
+  catatan: string
+}
+
+const templates: TemplateGuide[] = [
   {
     slug: "ats-classic",
+    key: "corporate",
     name: "ATS Classic",
     desc: "Satu kolom hitam putih bersih dengan gaya korporat klasik. Template default LolosCV.",
     kapan:
@@ -30,6 +43,7 @@ const templates = [
   },
   {
     slug: "ats-foto",
+    key: "professional",
     name: "ATS + Foto",
     desc: "Satu kolom ramah ATS dengan slot pas foto 2x3 di pojok kiri atas.",
     kapan:
@@ -44,6 +58,7 @@ const templates = [
   },
   {
     slug: "creative",
+    key: "creative",
     name: "Creative",
     desc: "Blok warna, tag skill, dan tampilan berani untuk dunia kreatif.",
     kapan:
@@ -58,6 +73,7 @@ const templates = [
   },
   {
     slug: "modern-minimal",
+    key: "modern",
     name: "Modern Minimal",
     desc: "Gaya linimasa yang bersih dengan tipografi modern.",
     kapan:
@@ -125,29 +141,26 @@ export default function TemplateCvAtsPage() {
       <Navbar />
       <main id="main">
         <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
-            <Link href="/" className="hover:text-foreground">
+          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink-secondary">
+            <Link href="/" className="hover:text-ink">
               Beranda
             </Link>
             <span className="mx-2" aria-hidden="true">
               /
             </span>
-            <span className="text-foreground">Template CV ATS</span>
+            <span className="text-ink">Template CV ATS</span>
           </nav>
 
-          <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
-            Gratis, tanpa watermark
-          </span>
-          <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            4 Template CV ATS-Friendly Gratis
+          <h1 className="mb-4 font-display text-balance text-3xl font-bold tracking-[-0.02em] sm:text-4xl md:text-5xl">
+            4 Template CV ATS-Friendly
           </h1>
-          <p className="text-lg leading-relaxed text-muted-foreground">
+          <p className="text-lg leading-relaxed text-ink-secondary">
             ATS Classic, ATS + Foto, Creative, dan Modern Minimal. Semua satu kolom berbasis teks,
-            semua gratis, langsung bisa dipakai di builder tanpa akun.
+            dan langsung bisa dipakai di builder tanpa akun.
           </p>
 
-          <div className="mt-8 space-y-4 leading-relaxed text-muted-foreground">
-            <h2 className="font-display text-2xl font-bold text-foreground md:text-3xl">
+          <div className="mt-8 space-y-4 leading-relaxed text-ink-secondary">
+            <h2 className="font-display text-2xl font-bold text-ink md:text-3xl">
               Kenapa format satu kolom text-based menang di ATS
             </h2>
             <p>
@@ -169,7 +182,7 @@ export default function TemplateCvAtsPage() {
             </p>
           </div>
 
-          <h2 className="mt-14 mb-2 font-display text-2xl font-bold md:text-3xl">
+          <h2 className="mt-14 mb-2 border-t border-border pt-8 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
             Kenalan dengan 4 template-nya
           </h2>
           <div className="mt-6 space-y-6">
@@ -179,78 +192,91 @@ export default function TemplateCvAtsPage() {
                   <CardTitle className="font-display text-xl">{t.name}</CardTitle>
                   <CardDescription>{t.desc}</CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
-                  <div>
-                    <p className="mb-1.5 text-sm font-semibold text-foreground">Kapan pakai</p>
-                    <p className="text-sm leading-relaxed text-muted-foreground">{t.kapan}</p>
-                  </div>
-                  <div>
-                    <p className="mb-1.5 text-sm font-semibold text-foreground">Kelebihan</p>
-                    <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
-                      {t.kelebihan.map((k) => (
-                        <li key={k}>{k}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <p className="mb-1.5 text-sm font-semibold text-foreground">Catatan ATS</p>
-                    <p className="text-sm leading-relaxed text-muted-foreground">{t.catatan}</p>
+                <CardContent>
+                  <div className="grid gap-6 sm:grid-cols-[minmax(0,12rem)_minmax(0,1fr)] sm:items-start">
+                    <div className="mx-auto w-full max-w-[12rem] sm:mx-0">
+                      <TemplatePreview variant={t.key} />
+                    </div>
+                    <div className="space-y-4">
+                      <div>
+                        <p className="mb-1.5 text-sm font-semibold text-ink">Kapan pakai</p>
+                        <p className="text-sm leading-relaxed text-ink-secondary">{t.kapan}</p>
+                      </div>
+                      <div>
+                        <p className="mb-1.5 text-sm font-semibold text-ink">Kelebihan</p>
+                        <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-secondary">
+                          {t.kelebihan.map((k) => (
+                            <li key={k}>{k}</li>
+                          ))}
+                        </ul>
+                      </div>
+                      <div>
+                        <p className="mb-1.5 text-sm font-semibold text-ink">Catatan ATS</p>
+                        <p className="text-sm leading-relaxed text-ink-secondary">{t.catatan}</p>
+                      </div>
+                      <Link
+                        href={`/?template=${t.key}#builder`}
+                        className={cn(buttonVariants({ size: "sm" }), "w-full sm:w-auto")}
+                      >
+                        Pakai {t.name}
+                      </Link>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
             ))}
           </div>
 
-          <h2 className="mt-14 mb-4 font-display text-2xl font-bold md:text-3xl">
+          <h2 className="mt-14 mb-4 border-t border-border pt-8 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
             Cara cepat memilih dalam 10 detik
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="py-3 pr-4 text-left font-semibold text-foreground">
+                  <th className="py-3 pr-4 text-left font-semibold text-ink">
                     Situasimu
                   </th>
-                  <th className="py-3 text-left font-semibold text-foreground">Pilih template</th>
+                  <th className="py-3 text-left font-semibold text-ink">Pilih template</th>
                 </tr>
               </thead>
-              <tbody className="text-muted-foreground">
+              <tbody className="text-ink-secondary">
                 {quickPick.map((row) => (
                   <tr key={row.situasi} className="border-b border-border/60">
                     <td className="py-3 pr-4 leading-relaxed">{row.situasi}</td>
-                    <td className="py-3 font-medium text-foreground">{row.pilih}</td>
+                    <td className="py-3 font-medium text-ink">{row.pilih}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
 
-          <h2 className="mt-14 mb-4 font-display text-2xl font-bold md:text-3xl">
+          <h2 className="mt-14 mb-4 border-t border-border pt-8 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
             Fitur builder yang menjaga keterbacaan ATS
           </h2>
-          <div className="space-y-4 leading-relaxed text-muted-foreground">
+          <div className="space-y-4 leading-relaxed text-ink-secondary">
             <p>
               Pemilihan template hanya separuh cerita. Di dalam builder LolosCV ada beberapa fitur
               yang membantu CV-mu tetap rapi di mata mesin, apa pun template yang kamu pilih:
             </p>
             <ul className="list-disc space-y-2 pl-5">
               <li>
-                <strong className="font-semibold text-foreground">Urutan section bisa digeser.</strong>{" "}
+                <strong className="font-semibold text-ink">Urutan section bisa digeser.</strong>{" "}
                 Kalau lowongan lebih mengutamakan skill daripada pendidikan, pindahkan skill ke atas
                 tanpa merusak struktur heading-nya.
               </li>
               <li>
-                <strong className="font-semibold text-foreground">Section bisa disembunyikan.</strong>{" "}
+                <strong className="font-semibold text-ink">Section bisa disembunyikan.</strong>{" "}
                 Fresh graduate tanpa pengalaman profesional bisa menyembunyikan bagian itu dan
                 mengandalkan organisasi serta proyek.
               </li>
               <li>
-                <strong className="font-semibold text-foreground">Dua bahasa sekali klik.</strong>{" "}
+                <strong className="font-semibold text-ink">Dua bahasa sekali klik.</strong>{" "}
                 Seluruh CV dan label section tersedia dalam bahasa Indonesia dan Inggris, tinggal
                 mengikuti bahasa lowongan.
               </li>
               <li>
-                <strong className="font-semibold text-foreground">Preview langsung saat mengedit.</strong>{" "}
+                <strong className="font-semibold text-ink">Preview langsung saat mengedit.</strong>{" "}
                 Perubahan terlihat seketika, jadi kamu bisa mengecek panjang CV sebelum mengunduh
                 PDF tanpa watermark.
               </li>
@@ -262,16 +288,16 @@ export default function TemplateCvAtsPage() {
           </div>
         </article>
 
-        <section className="border-t border-border bg-primary/5">
-          <div className="mx-auto max-w-3xl px-4 py-14 text-center">
-            <h2 className="mb-3 font-display text-2xl font-bold md:text-3xl">
+        <section className="border-t border-border bg-canvas">
+          <div className="mx-auto max-w-3xl px-4 py-14">
+            <h2 className="mb-3 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               Pilih template, langsung isi CV-nya
             </h2>
-            <p className="mx-auto mb-6 max-w-xl leading-relaxed text-muted-foreground">
+            <p className="mb-6 max-w-xl leading-relaxed text-ink-secondary">
               Semua template di atas bisa dipakai gratis di builder LolosCV, tanpa akun dan tanpa
               watermark saat mengunduh PDF.
             </p>
-            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/#builder" className={cn(buttonVariants({ size: "lg" }))}>
                 Buka Builder CV
               </Link>
@@ -282,17 +308,17 @@ export default function TemplateCvAtsPage() {
                 Lihat contoh per profesi
               </Link>
             </div>
-            <p className="mt-5 text-sm text-muted-foreground">
+            <p className="mt-5 text-sm text-ink-secondary">
               Belum paham cara kerja mesin penyaring lamaran? Baca{" "}
-              <Link href="/cv-ats-friendly" className="font-medium text-primary hover:underline">
+              <Link href="/cv-ats-friendly" className="font-medium text-[#1565C0] hover:underline">
                 panduan CV ATS-friendly
               </Link>
               , siapkan{" "}
-              <Link href="/contoh-surat-lamaran" className="font-medium text-primary hover:underline">
+              <Link href="/contoh-surat-lamaran" className="font-medium text-[#1565C0] hover:underline">
                 contoh surat lamaran kerja
               </Link>
               , atau buka{" "}
-              <Link href="/" className="font-medium text-primary hover:underline">
+              <Link href="/" className="font-medium text-[#1565C0] hover:underline">
                 pembuat CV ATS LolosCV
               </Link>
               .

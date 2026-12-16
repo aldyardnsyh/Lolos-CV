@@ -35,7 +35,7 @@ const structuredData = {
 }
 
 const preClass =
-  "mt-4 whitespace-pre-wrap rounded-xl border border-border bg-muted/40 p-4 sm:p-6 font-mono text-[12.5px] sm:text-[13.5px] leading-relaxed text-foreground/90"
+  "mt-4 whitespace-pre-wrap rounded-xl border border-border bg-muted p-4 sm:p-6 font-mono text-[12.5px] sm:text-[13.5px] leading-relaxed text-ink/90"
 
 function Section({
   id,
@@ -47,9 +47,9 @@ function Section({
   children: React.ReactNode
 }) {
   return (
-    <section id={id} className="mt-12 scroll-mt-24">
-      <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">{title}</h2>
-      <div className="space-y-4 leading-relaxed text-muted-foreground">{children}</div>
+    <section id={id} className="mt-12 scroll-mt-24 border-t border-border pt-8">
+      <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">{title}</h2>
+      <div className="space-y-4 leading-relaxed text-ink-secondary">{children}</div>
     </section>
   )
 }
@@ -64,23 +64,23 @@ export default function TermsPage() {
       <Navbar />
       <main id="main">
         <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
-            <Link href="/" className="hover:text-foreground">
+          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink-secondary">
+            <Link href="/" className="hover:text-ink">
               Beranda
             </Link>
             <span className="mx-2" aria-hidden="true">
               /
             </span>
-            <span className="text-foreground">Ketentuan Penggunaan</span>
+            <span className="text-ink">Ketentuan Penggunaan</span>
           </nav>
 
-          <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
+          <span className="mb-4 inline-block rounded-md border border-border bg-white px-4 py-1.5 text-sm font-medium text-ink-secondary">
             Diperbarui 15 Desember 2026
           </span>
-          <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+          <h1 className="mb-4 font-display text-balance text-3xl font-bold tracking-[-0.02em] sm:text-4xl md:text-5xl">
             Ketentuan Penggunaan
           </h1>
-          <p className="text-lg leading-relaxed text-muted-foreground">
+          <p className="text-lg leading-relaxed text-ink-secondary">
             Ketentuan ini kami tulis singkat dan manusiawi, bukan untuk membingungkan. Intinya:
             LolosCV gratis dan disediakan apa adanya, isi CV adalah tanggung jawabmu, dan kami tidak
             menjanjikan hasil lamaran.
@@ -88,11 +88,11 @@ export default function TermsPage() {
 
           <Section id="layanan" title="Layanan disediakan apa adanya, gratis">
             <p>
-              LolosCV adalah tool pembuat CV yang gratis Rp 0, tanpa trial, tanpa watermark, dan
-              tanpa perlu mendaftar akun. Layanan disediakan apa adanya, sebagaimana tersedia, tanpa
+              LolosCV adalah tool pembuat CV yang gratis, tanpa trial, tanpa watermark, dan tanpa
+              perlu mendaftar akun. Layanan disediakan apa adanya, sebagaimana tersedia, tanpa
               jaminan bahwa semuanya selalu berjalan sempurna di semua browser dan perangkat. Kami
               terus memperbaikinya; jika menemui bagian yang bermasalah, lihat informasi masukan di{" "}
-              <Link href="/tentang#kontak" className="font-medium text-primary hover:underline">
+              <Link href="/tentang#kontak" className="font-medium text-[#1565C0] hover:underline">
                 halaman Tentang
               </Link>
               .
@@ -152,7 +152,7 @@ export default function TermsPage() {
           <Section id="privasi" title="Privasi">
             <p>
               Ketentuan ini berdampingan dengan{" "}
-              <Link href="/privacy" className="font-medium text-primary hover:underline">
+              <Link href="/privacy" className="font-medium text-[#1565C0] hover:underline">
                 Kebijakan Privasi
               </Link>{" "}
               kami yang menjelaskan bagaimana datamu diperlakukan.
@@ -162,7 +162,7 @@ export default function TermsPage() {
           <Section id="kontak" title="Kontak dan perubahan ketentuan">
             <p>
               Pertanyaan atau masukan soal ketentuan ini dapat dilihat salurannya di{" "}
-              <Link href="/tentang#kontak" className="font-medium text-primary hover:underline">
+              <Link href="/tentang#kontak" className="font-medium text-[#1565C0] hover:underline">
                 halaman Tentang
               </Link>
               . Ketentuan ini bisa diperbarui sewaktu-waktu mengikuti perubahan layanan; tanggal
@@ -171,9 +171,9 @@ export default function TermsPage() {
           </Section>
 
           <div className="mt-14">
-            <p className="mb-4 text-sm text-muted-foreground">Ringkasan satu layar:</p>
+            <p className="mb-4 text-sm text-ink-secondary">Ringkasan satu layar:</p>
             <pre className={preClass}>
-              {`1. Gratis Rp 0, apa adanya, tanpa akun.
+              {`1. Gratis, apa adanya, tanpa akun.
 2. Isi CV = tanggung jawabmu. Cek ulang hasil AI.
 3. Skor kecocokan itu estimasi kata kunci, bukan jaminan lolos.
 4. Tidak berafiliasi dengan perusahaan maupun lembaga pemerintah.

@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+﻿import type { Metadata } from "next"
 import type { ReactNode } from "react"
 import Link from "next/link"
 import { Navbar } from "@/components/layout/navbar"
@@ -28,7 +28,7 @@ const faqs: FaqItem[] = [
         CV ATS-friendly adalah CV dengan struktur satu kolom, heading standar, dan kata kunci
         relevan yang bisa dibaca sistem Applicant Tracking System (ATS) perusahaan, sehingga tidak
         gugur sebelum dibaca HRD. Pelajari detailnya di{" "}
-        <Link href="/cv-ats-friendly" className="font-medium text-primary hover:underline">
+        <Link href="/cv-ats-friendly" className="font-medium text-[#1565C0] hover:underline">
           panduan CV ATS-friendly
         </Link>{" "}
         kami.
@@ -38,7 +38,7 @@ const faqs: FaqItem[] = [
   {
     q: "Apakah LolosCV benar-benar gratis?",
     plainAnswer:
-      "Ya. Semua fitur utama LolosCV gratis Rp 0 tanpa batas, tanpa masa percobaan, tanpa watermark, dan tanpa kartu kredit. Kamu bisa membuat CV, mengecek kecocokan kata kunci ATS, dan mengunduh PDF sepuasnya. Jika merasa terbantu, donasi via Saweria atau QRIS sepenuhnya opsional.",
+      "Ya. Semua fitur utama LolosCV bisa dipakai gratis tanpa batas. Tidak ada masa percobaan, watermark, atau kartu kredit. Kamu bisa membuat CV, mengecek kecocokan kata kunci ATS, dan mengunduh PDF sepuasnya. Jika merasa terbantu, donasi via Saweria atau QRIS sepenuhnya opsional.",
   },
   {
     q: "Apakah bisa bahasa Indonesia dan Inggris?",
@@ -54,7 +54,7 @@ const faqs: FaqItem[] = [
         Tempel link lowongan target (atau salin teks lowongannya), LolosCV menganalisis persyaratan
         lowongan lalu menyarankan kata kunci dan perbaikan struktur agar kecocokan CV meningkat.
         Baca juga checklist lengkapnya di{" "}
-        <Link href="/cv-ats-friendly" className="font-medium text-primary hover:underline">
+        <Link href="/cv-ats-friendly" className="font-medium text-[#1565C0] hover:underline">
           panduan CV ATS-friendly
         </Link>
         .
@@ -80,7 +80,7 @@ const faqs: FaqItem[] = [
         CV-mu tersimpan di browser perangkatmu. Saat kamu pakai fitur AI opsional, isi CV diteruskan
         sekali lewat server kami ke penyedia AI pilihanmu, tidak disimpan, tidak dicatat. Rincian
         lengkap ada di halaman{" "}
-        <Link href="/privacy" className="font-medium text-primary hover:underline">
+        <Link href="/privacy" className="font-medium text-[#1565C0] hover:underline">
           Kebijakan Privasi
         </Link>{" "}
         kami.
@@ -99,7 +99,7 @@ const faqs: FaqItem[] = [
     answer: (
       <>
         Cocok. Ada{" "}
-        <Link href="/contoh-cv-ats#fresh-graduate" className="font-medium text-primary hover:underline">
+        <Link href="/contoh-cv-ats#fresh-graduate" className="font-medium text-[#1565C0] hover:underline">
           contoh CV khusus fresh graduate
         </Link>{" "}
         (organisasi, magang, proyek) yang bisa kamu salin, dan fitur analisis lowongan membantu
@@ -161,23 +161,23 @@ export default function FaqPage() {
       <Navbar />
       <main id="main">
         <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
-            <Link href="/" className="hover:text-foreground">
+          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink-secondary">
+            <Link href="/" className="hover:text-ink">
               Beranda
             </Link>
             <span className="mx-2" aria-hidden="true">
               /
             </span>
-            <span className="text-foreground">FAQ</span>
+            <span className="text-ink">FAQ</span>
           </nav>
 
-          <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
+          <span className="mb-4 inline-block rounded-md border border-border bg-white px-4 py-1.5 text-sm font-medium text-ink-secondary">
             {faqs.length} pertanyaan
           </span>
-          <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+          <h1 className="mb-4 font-display text-balance text-3xl font-bold tracking-[-0.02em] sm:text-4xl md:text-5xl">
             Pertanyaan yang Sering Ditanyakan
           </h1>
-          <p className="text-lg leading-relaxed text-muted-foreground">
+          <p className="text-lg leading-relaxed text-ink-secondary">
             Jawaban singkat untuk hal yang paling sering ditanyakan soal LolosCV: soal harga,
             privasi, cara kerja fitur AI (termasuk mode demo tanpa kunci API), dan memindahkan CV
             antar perangkat.
@@ -185,9 +185,9 @@ export default function FaqPage() {
 
           <div className="mt-10 space-y-10">
             {faqs.map((item, index) => (
-              <section key={item.q} id={`q-${index + 1}`} className="scroll-mt-24">
+              <section key={item.q} id={`q-${index + 1}`} className="scroll-mt-24 border-t border-border pt-6">
                 <h2 className="mb-3 font-display text-xl font-bold md:text-2xl">{item.q}</h2>
-                <p className="leading-relaxed text-muted-foreground">
+                <p className="leading-relaxed text-ink-secondary">
                   {item.answer ?? item.plainAnswer}
                 </p>
               </section>
@@ -195,16 +195,16 @@ export default function FaqPage() {
           </div>
         </article>
 
-        <section className="border-t border-border bg-primary/5">
-          <div className="mx-auto max-w-3xl px-4 py-14 text-center">
-            <h2 className="mb-3 font-display text-2xl font-bold md:text-3xl">
+        <section className="border-t border-border bg-canvas">
+          <div className="mx-auto max-w-3xl px-4 py-14">
+            <h2 className="mb-3 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               Coba langsung, gratis
             </h2>
-            <p className="mx-auto mb-6 max-w-xl leading-relaxed text-muted-foreground">
+            <p className="mb-6 max-w-xl leading-relaxed text-ink-secondary">
               Masih ada yang mau ditanyakan? Cara paling cepat menjawabnya adalah mencoba sendiri.
               Buka builder, isi, unduh. Tanpa akun, tanpa kartu kredit.
             </p>
-            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/#builder" className={cn(buttonVariants({ size: "lg" }))}>
                 Mulai buat CV sekarang
               </Link>
@@ -215,17 +215,17 @@ export default function FaqPage() {
                 Lihat contoh CV siap salin
               </Link>
             </div>
-            <p className="mt-5 text-sm text-muted-foreground">
+            <p className="mt-5 text-sm text-ink-secondary">
               Lihat juga{" "}
-              <Link href="/template-cv-ats" className="font-medium text-primary hover:underline">
+              <Link href="/template-cv-ats" className="font-medium text-[#1565C0] hover:underline">
                 4 template CV ATS-friendly
               </Link>
               ,{" "}
-              <Link href="/cv-ats-friendly" className="font-medium text-primary hover:underline">
+              <Link href="/cv-ats-friendly" className="font-medium text-[#1565C0] hover:underline">
                 panduan ATS
               </Link>
               , atau{" "}
-              <Link href="/contoh-surat-lamaran" className="font-medium text-primary hover:underline">
+              <Link href="/contoh-surat-lamaran" className="font-medium text-[#1565C0] hover:underline">
                 contoh surat lamaran kerja
               </Link>
               .

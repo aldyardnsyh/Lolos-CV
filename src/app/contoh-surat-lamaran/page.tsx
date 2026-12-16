@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+﻿import type { Metadata } from "next"
 import Link from "next/link"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
@@ -17,15 +17,15 @@ const PAGE = getSeoPage("/contoh-surat-lamaran")
 const PAGE_URL = `${SITE_URL}/contoh-surat-lamaran`
 
 const preClass =
-  "mt-6 whitespace-pre-wrap rounded-xl border border-border bg-muted/40 p-4 sm:p-6 font-mono text-[12.5px] sm:text-[13.5px] leading-relaxed text-foreground/90"
+  "mt-6 whitespace-pre-wrap rounded-xl border border-border bg-muted p-4 sm:p-6 font-mono text-[12.5px] sm:text-[13.5px] leading-relaxed text-ink/90"
 
 function WhyBox({ points }: { points: string[] }) {
   return (
-    <div className="mt-5 rounded-xl border border-primary/20 bg-primary/5 p-5">
-      <h3 className="mb-2 font-display text-base font-semibold text-foreground">
+    <div className="mt-5 rounded-xl border border-border bg-secondary p-5">
+      <h3 className="mb-2 font-display text-base font-semibold text-ink">
         Kenapa contoh ini ditulis begini
       </h3>
-      <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
+      <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-secondary">
         {points.map((point) => (
           <li key={point}>{point}</li>
         ))}
@@ -119,30 +119,30 @@ export default function ContohSuratLamaranPage() {
       <Navbar />
       <main id="main">
         <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
-            <Link href="/" className="hover:text-foreground">
+          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink-secondary">
+            <Link href="/" className="hover:text-ink">
               Beranda
             </Link>
             <span className="mx-2" aria-hidden="true">
               /
             </span>
-            <span className="text-foreground">Contoh Surat Lamaran</span>
+            <span className="text-ink">Contoh Surat Lamaran</span>
           </nav>
 
-          <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
+          <span className="mb-4 inline-block rounded-md border border-border bg-white px-4 py-1.5 text-sm font-medium text-ink-secondary">
             Gratis, siap salin
           </span>
-          <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+          <h1 className="mb-4 font-display text-balance text-3xl font-bold tracking-[-0.02em] sm:text-4xl md:text-5xl">
             Contoh Surat Lamaran Kerja Format Indonesia
           </h1>
-          <p className="text-lg leading-relaxed text-muted-foreground">
+          <p className="text-lg leading-relaxed text-ink-secondary">
             Struktur standar surat lamaran kerja Indonesia plus dua contoh lengkap yang bisa langsung
             disalin: satu untuk fresh graduate dan satu untuk yang sudah berpengalaman. Ganti bagian
             dalam kurung siku dengan datamu, sesuaikan angkanya dengan pengalaman aslimu, dan suratmu
             siap dikirim.
           </p>
 
-          <div className="mt-6 space-y-4 leading-relaxed text-muted-foreground">
+          <div className="mt-6 space-y-4 leading-relaxed text-ink-secondary">
             <p>
               Di Indonesia, surat lamaran hampir selalu diminta bersama CV sebagai lampiran
               pengajuan kerja atau magang. CV menampilkan riwayatmu secara ringkas, sedangkan surat
@@ -152,31 +152,31 @@ export default function ContohSuratLamaranPage() {
             </p>
           </div>
 
-          <section id="struktur" className="mt-14 scroll-mt-24">
-            <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">
+          <section id="struktur" className="mt-14 scroll-mt-24 border-t border-border pt-8">
+            <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               Struktur surat lamaran Indonesia
             </h2>
-            <p className="leading-relaxed text-muted-foreground">
+            <p className="leading-relaxed text-ink-secondary">
               Surat lamaran format Indonesia punya enam bagian yang hampir selalu sama urutannya.
               Kenali sekali, lalu kamu bisa menyusunnya untuk lowongan apa pun.
             </p>
             <div className="mt-6 space-y-5">
               {struktur.map((item, index) => (
-                <div key={item.name} className="rounded-xl border border-border bg-card p-5">
-                  <h3 className="mb-1.5 font-display text-base font-semibold text-foreground">
+                <div key={item.name} className="rounded-xl border border-border bg-white p-5">
+                  <h3 className="mb-1.5 font-display text-base font-semibold text-ink">
                     {index + 1}. {item.name}
                   </h3>
-                  <p className="text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+                  <p className="text-sm leading-relaxed text-ink-secondary">{item.desc}</p>
                 </div>
               ))}
             </div>
           </section>
 
-          <section id="contoh-fresh-graduate" className="mt-14 scroll-mt-24">
-            <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">
+          <section id="contoh-fresh-graduate" className="mt-14 scroll-mt-24 border-t border-border pt-8">
+            <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               Contoh 1: Surat Lamaran Fresh Graduate (Admin)
             </h2>
-            <p className="leading-relaxed text-muted-foreground">
+            <p className="leading-relaxed text-ink-secondary">
               Kapan pakai contoh ini: baru lulus dan belum punya pengalaman kerja formal. Pengalaman
               organisasi ditulis dengan angka yang sama rapi seperti pengalaman kerja, dan itu
               sudah cukup untuk melamar posisi admin entry level.
@@ -232,11 +232,11 @@ Nama Anda`}
             />
           </section>
 
-          <section id="contoh-berpengalaman" className="mt-14 scroll-mt-24">
-            <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">
+          <section id="contoh-berpengalaman" className="mt-14 scroll-mt-24 border-t border-border pt-8">
+            <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               Contoh 2: Surat Lamaran Berpengalaman (Logistics)
             </h2>
-            <p className="leading-relaxed text-muted-foreground">
+            <p className="leading-relaxed text-ink-secondary">
               Kapan pakai contoh ini: sudah bekerja dan ingin pindah kerja atau naik posisi.
               Fokusnya pada pencapaian terukur dari pengalaman sebelumnya yang relevan dengan
               lowongan target, bukan menceritakan semua riwayat kerja dari awal.
@@ -293,27 +293,27 @@ Nama Anda`}
             />
           </section>
 
-          <section id="tips" className="mt-14 scroll-mt-24">
-            <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">
+          <section id="tips" className="mt-14 scroll-mt-24 border-t border-border pt-8">
+            <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               5 tips singkat sebelum kirim
             </h2>
-            <ol className="list-decimal space-y-3 pl-5 leading-relaxed text-muted-foreground">
+            <ol className="list-decimal space-y-3 pl-5 leading-relaxed text-ink-secondary">
               {tips.map((tip) => (
                 <li key={tip}>{tip}</li>
               ))}
             </ol>
-            <div className="mt-6 rounded-xl border border-border bg-card p-4 text-sm leading-relaxed text-muted-foreground">
+            <div className="mt-6 rounded-xl border border-border bg-white p-4 text-sm leading-relaxed text-ink-secondary">
               Catatan jujur: angka di kedua contoh di atas adalah ilustrasi format, bukan data orang
               sungguhan. Jangan salin angkanya begitu saja. HRD lebih percaya bullet dengan angka
               moderat yang asli daripada angka besar yang tidak bisa dijelaskan saat wawancara.
             </div>
           </section>
 
-          <section id="dari-cv" className="mt-14 scroll-mt-24">
-            <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">
+          <section id="dari-cv" className="mt-14 scroll-mt-24 border-t border-border pt-8">
+            <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               Mau suratnya otomatis dari CV-mu?
             </h2>
-            <p className="leading-relaxed text-muted-foreground">
+            <p className="leading-relaxed text-ink-secondary">
               Kalau CV-mu sudah ada di LolosCV, kamu tidak perlu menulis dari nol. Fitur Surat
               Lamaran menyusun draf dari data CV-mu, lengkap dengan struktur di atas, lalu kamu
               tinggal menyempurnakannya.
@@ -321,16 +321,16 @@ Nama Anda`}
           </section>
         </article>
 
-        <section className="border-t border-border bg-primary/5">
-          <div className="mx-auto max-w-3xl px-4 py-14 text-center">
-            <h2 className="mb-3 font-display text-2xl font-bold md:text-3xl">
+        <section className="border-t border-border bg-canvas">
+          <div className="mx-auto max-w-3xl px-4 py-14">
+            <h2 className="mb-3 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               Buat surat lamaran otomatis dari CV-mu
             </h2>
-            <p className="mx-auto mb-6 max-w-xl leading-relaxed text-muted-foreground">
+            <p className="mb-6 max-w-xl leading-relaxed text-ink-secondary">
               Isi CV sekali di builder, dapat draf surat lamaran yang tersusun otomatis. Gratis,
               tanpa akun, dan hasilnya bisa disimpan sebagai PDF.
             </p>
-            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/#surat-lamaran" className={cn(buttonVariants({ size: "lg" }))}>
                 Buat surat lamaran dari CV-mu
               </Link>
@@ -341,17 +341,17 @@ Nama Anda`}
                 Lihat contoh CV ATS-friendly
               </Link>
             </div>
-            <p className="mt-5 text-sm text-muted-foreground">
+            <p className="mt-5 text-sm text-ink-secondary">
               Lengkapi lamaranmu dengan{" "}
-              <Link href="/template-cv-ats" className="font-medium text-primary hover:underline">
+              <Link href="/template-cv-ats" className="font-medium text-[#1565C0] hover:underline">
                 4 template CV ATS-friendly
               </Link>
               , pelajari{" "}
-              <Link href="/cv-ats-friendly" className="font-medium text-primary hover:underline">
+              <Link href="/cv-ats-friendly" className="font-medium text-[#1565C0] hover:underline">
                 panduan CV ATS-friendly
               </Link>
               , atau buka{" "}
-              <Link href="/" className="font-medium text-primary hover:underline">
+              <Link href="/" className="font-medium text-[#1565C0] hover:underline">
                 pembuat CV ATS LolosCV
               </Link>
               .

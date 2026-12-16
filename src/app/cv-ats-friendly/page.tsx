@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+﻿import type { Metadata } from "next"
 import Link from "next/link"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
@@ -153,31 +153,31 @@ export default function CvAtsFriendlyPage() {
       <Navbar />
       <main id="main">
         <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
-            <Link href="/" className="hover:text-foreground">
+          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink-secondary">
+            <Link href="/" className="hover:text-ink">
               Beranda
             </Link>
             <span className="mx-2" aria-hidden="true">
               /
             </span>
-            <span className="text-foreground">Panduan CV ATS-Friendly</span>
+            <span className="text-ink">Panduan CV ATS-Friendly</span>
           </nav>
 
-          <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
+          <span className="mb-4 inline-block rounded-md border border-border bg-white px-4 py-1.5 text-sm font-medium text-ink-secondary">
             Bahasa awam, tanpa jargon
           </span>
-          <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+          <h1 className="mb-4 font-display text-balance text-3xl font-bold tracking-[-0.02em] sm:text-4xl md:text-5xl">
             Panduan CV ATS-Friendly
           </h1>
-          <p className="text-lg leading-relaxed text-muted-foreground">
+          <p className="text-lg leading-relaxed text-ink-secondary">
             Apa itu ATS, kenapa CV bisa berhenti sebelum dibaca HRD, checklist 10 poin yang bisa
             langsung dipraktikkan, plus tabel Do &amp; Don&apos;t beserta miskonsepsi yang sering beredar.
           </p>
 
-          <h2 className="mt-14 mb-4 font-display text-2xl font-bold md:text-3xl">
+          <h2 className="mt-14 mb-4 border-t border-border pt-8 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
             Apa itu ATS?
           </h2>
-          <div className="space-y-4 leading-relaxed text-muted-foreground">
+          <div className="space-y-4 leading-relaxed text-ink-secondary">
             <p>
               ATS (Applicant Tracking System) adalah aplikasi yang dipakai perusahaan untuk mengelola
               lamaran kerja. Sebelum HRD membaca CV-mu, lamaran sering melewati ATS dulu: sistem
@@ -199,35 +199,35 @@ export default function CvAtsFriendlyPage() {
             </p>
           </div>
 
-          <h2 className="mt-14 mb-4 font-display text-2xl font-bold md:text-3xl">
+          <h2 className="mt-14 mb-4 border-t border-border pt-8 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
             Checklist 10 poin CV ramah ATS
           </h2>
-          <p className="mb-6 leading-relaxed text-muted-foreground">
+          <p className="mb-6 leading-relaxed text-ink-secondary">
             Sepuluh poin di bawah bisa langsung dicek pada CV yang sedang kamu pakai. Perbaiki yang
             belum terpenuhi sebelum mengirimkan lamaran.
           </p>
-          <ol className="list-decimal space-y-3 pl-5 leading-relaxed text-muted-foreground">
+          <ol className="list-decimal space-y-3 pl-5 leading-relaxed text-ink-secondary">
             {checklist.map((item) => (
               <li key={item.judul} className="pl-1">
-                <strong className="font-semibold text-foreground">{item.judul}.</strong> {item.isi}
+                <strong className="font-semibold text-ink">{item.judul}.</strong> {item.isi}
               </li>
             ))}
           </ol>
 
-          <h2 className="mt-14 mb-4 font-display text-2xl font-bold md:text-3xl">
+          <h2 className="mt-14 mb-4 border-t border-border pt-8 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
             Do &amp; Don&apos;t
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="py-3 pr-4 text-left font-semibold text-foreground">
+                  <th className="py-3 pr-4 text-left font-semibold text-ink">
                     Lakukan
                   </th>
-                  <th className="py-3 text-left font-semibold text-foreground">Hindari</th>
+                  <th className="py-3 text-left font-semibold text-ink">Hindari</th>
                 </tr>
               </thead>
-              <tbody className="text-muted-foreground">
+              <tbody className="text-ink-secondary">
                 {doDontRows.map((row) => (
                   <tr key={row.do} className="border-b border-border/60 align-top">
                     <td className="py-3 pr-4 leading-relaxed">{row.do}</td>
@@ -238,15 +238,15 @@ export default function CvAtsFriendlyPage() {
             </table>
           </div>
 
-          <h2 className="mt-14 mb-4 font-display text-2xl font-bold md:text-3xl">
+          <h2 className="mt-14 mb-4 border-t border-border pt-8 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
             Miskonsepsi yang sering terjadi
           </h2>
           <div className="space-y-8">
             <div>
-              <h3 className="mb-2 font-display text-lg font-semibold text-foreground">
+              <h3 className="mb-2 font-display text-lg font-semibold text-ink">
                 ATS memberi skor yang dilihat HRD
               </h3>
-              <p className="leading-relaxed text-muted-foreground">
+              <p className="leading-relaxed text-ink-secondary">
                 Banyak orang membayangkan HRD membuka CV-mu lalu melihat angka skor ATS besar di
                 layar. Realitanya tiap perusahaan memakai sistem dan alur yang berbeda, dan tidak ada
                 skor ATS universal yang ditampilkan ke HRD. Jangan terpaku pada angka; fokuskan
@@ -254,10 +254,10 @@ export default function CvAtsFriendlyPage() {
               </p>
             </div>
             <div>
-              <h3 className="mb-2 font-display text-lg font-semibold text-foreground">
+              <h3 className="mb-2 font-display text-lg font-semibold text-ink">
                 Skor di tool berarti simulasi ATS sungguhan
               </h3>
-              <p className="leading-relaxed text-muted-foreground">
+              <p className="leading-relaxed text-ink-secondary">
                 Skor kecocokan di tool apa pun, termasuk di LolosCV, adalah estimasi kecocokan kata
                 kunci dan struktur terhadap lowongan yang kamu tempel. Itu bukan simulasi ATS
                 perusahaan mana pun, karena sistem mereka tidak bisa diakses dari luar dan
@@ -266,10 +266,10 @@ export default function CvAtsFriendlyPage() {
               </p>
             </div>
             <div>
-              <h3 className="mb-2 font-display text-lg font-semibold text-foreground">
+              <h3 className="mb-2 font-display text-lg font-semibold text-ink">
                 Format ramah ATS berarti boleh menggembungkan isi
               </h3>
-              <p className="leading-relaxed text-muted-foreground">
+              <p className="leading-relaxed text-ink-secondary">
                 Tidak. Format yang benar hanya membuat CV-mu terbaca; isinya tetap harus jujur dan
                 nyata. HRD membaca setelah mesin, dan angka karangan gampang ketahuan saat interview.
                 CV yang bagus di atas kertas tetap harus benar-benar milikmu.
@@ -277,29 +277,29 @@ export default function CvAtsFriendlyPage() {
             </div>
           </div>
 
-          <h2 className="mt-14 mb-4 font-display text-2xl font-bold md:text-3xl">
+          <h2 className="mt-14 mb-4 border-t border-border pt-8 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
             FAQ singkat
           </h2>
           <div className="space-y-6">
             {faqItems.map((item) => (
               <div key={item.q}>
-                <h3 className="mb-2 font-display text-lg font-semibold text-foreground">{item.q}</h3>
-                <p className="leading-relaxed text-muted-foreground">{item.a}</p>
+                <h3 className="mb-2 font-display text-lg font-semibold text-ink">{item.q}</h3>
+                <p className="leading-relaxed text-ink-secondary">{item.a}</p>
               </div>
             ))}
           </div>
         </article>
 
-        <section className="border-t border-border bg-primary/5">
-          <div className="mx-auto max-w-3xl px-4 py-14 text-center">
-            <h2 className="mb-3 font-display text-2xl font-bold md:text-3xl">
+        <section className="border-t border-border bg-canvas">
+          <div className="mx-auto max-w-3xl px-4 py-14">
+            <h2 className="mb-3 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               Praktikkan panduan ini sekarang
             </h2>
-            <p className="mx-auto mb-6 max-w-xl leading-relaxed text-muted-foreground">
+            <p className="mb-6 max-w-xl leading-relaxed text-ink-secondary">
               Tempel link lowongan untuk mengecek kecocokan kata kunci CV-mu, atau langsung buat CV
               baru dengan template satu kolom yang ramah ATS. Gratis, tanpa akun.
             </p>
-            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/#ats-optimizer" className={cn(buttonVariants({ size: "lg" }))}>
                 Cek kecocokan CV-mu
               </Link>
@@ -310,21 +310,21 @@ export default function CvAtsFriendlyPage() {
                 Buat CV-nya
               </Link>
             </div>
-            <p className="mt-5 text-sm text-muted-foreground">
+            <p className="mt-5 text-sm text-ink-secondary">
               Butuh isi CV-nya dulu?{" "}
-              <Link href="/contoh-cv-ats" className="font-medium text-primary hover:underline">
+              <Link href="/contoh-cv-ats" className="font-medium text-[#1565C0] hover:underline">
                 Lihat contoh CV per profesi
               </Link>
               ,{" "}
-              <Link href="/template-cv-ats" className="font-medium text-primary hover:underline">
+              <Link href="/template-cv-ats" className="font-medium text-[#1565C0] hover:underline">
                 bandingkan 4 template CV
               </Link>
               , siapkan{" "}
-              <Link href="/contoh-surat-lamaran" className="font-medium text-primary hover:underline">
+              <Link href="/contoh-surat-lamaran" className="font-medium text-[#1565C0] hover:underline">
                 contoh surat lamaran kerja
               </Link>
               , atau buka{" "}
-              <Link href="/" className="font-medium text-primary hover:underline">
+              <Link href="/" className="font-medium text-[#1565C0] hover:underline">
                 pembuat CV ATS LolosCV
               </Link>
               .

@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+﻿import type { Metadata } from "next"
 import Link from "next/link"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
@@ -56,15 +56,15 @@ const structuredData = {
 }
 
 const preClass =
-  "mt-6 whitespace-pre-wrap rounded-xl border border-border bg-muted/40 p-4 sm:p-6 font-mono text-[12.5px] sm:text-[13.5px] leading-relaxed text-foreground/90"
+  "mt-6 whitespace-pre-wrap rounded-xl border border-border bg-muted p-4 sm:p-6 font-mono text-[12.5px] sm:text-[13.5px] leading-relaxed text-ink/90"
 
 function WhyAtsBox({ points }: { points: string[] }) {
   return (
-    <div className="mt-5 rounded-xl border border-primary/20 bg-primary/5 p-5">
-      <h3 className="mb-2 font-display text-base font-semibold text-foreground">
+    <div className="mt-5 rounded-xl border border-border bg-secondary p-5">
+      <h3 className="mb-2 font-display text-base font-semibold text-ink">
         Kenapa contoh ini ramah ATS
       </h3>
-      <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-muted-foreground">
+      <ul className="list-disc space-y-1.5 pl-5 text-sm leading-relaxed text-ink-secondary">
         {points.map((point) => (
           <li key={point}>{point}</li>
         ))}
@@ -83,29 +83,29 @@ export default function ContohCvAtsPage() {
       <Navbar />
       <main id="main">
         <article className="mx-auto max-w-3xl px-4 pt-24 pb-16 md:pt-28 md:pb-20">
-          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-muted-foreground">
-            <Link href="/" className="hover:text-foreground">
+          <nav aria-label="Breadcrumb" className="mb-6 text-sm text-ink-secondary">
+            <Link href="/" className="hover:text-ink">
               Beranda
             </Link>
             <span className="mx-2" aria-hidden="true">
               /
             </span>
-            <span className="text-foreground">Contoh CV ATS</span>
+            <span className="text-ink">Contoh CV ATS</span>
           </nav>
 
-          <span className="mb-4 inline-block rounded-full border border-primary/30 bg-primary/10 px-4 py-1.5 text-sm font-medium text-primary">
+          <span className="mb-4 inline-block rounded-md border border-border bg-white px-4 py-1.5 text-sm font-medium text-ink-secondary">
             Gratis, siap salin
           </span>
-          <h1 className="mb-4 font-display text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+          <h1 className="mb-4 font-display text-balance text-3xl font-bold tracking-[-0.02em] sm:text-4xl md:text-5xl">
             Contoh CV ATS-Friendly per Profesi
           </h1>
-          <p className="text-lg leading-relaxed text-muted-foreground">
+          <p className="text-lg leading-relaxed text-ink-secondary">
             Empat contoh CV ATS-friendly siap salin untuk profesi yang paling banyak dicari: admin,
             fresh graduate, logistics, dan marketing. Semua ditulis sebagai teks biasa, lengkap
             dengan penjelasan kenapa strukturnya dibuat demikian.
           </p>
 
-          <div className="mt-6 space-y-4 leading-relaxed text-muted-foreground">
+          <div className="mt-6 space-y-4 leading-relaxed text-ink-secondary">
             <p>
               CV ATS-friendly adalah CV yang strukturnya bisa dibaca dengan rapi oleh ATS
               (Applicant Tracking System), aplikasi penyaring lamaran yang dipakai banyak perusahaan
@@ -127,25 +127,25 @@ export default function ContohCvAtsPage() {
               <Link
                 key={chip.href}
                 href={chip.href}
-                className="rounded-full border border-border px-3.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                className="rounded-md border border-border px-3.5 py-1.5 text-sm text-ink-secondary transition-colors hover:bg-muted hover:text-ink"
               >
                 {chip.label}
               </Link>
             ))}
           </div>
 
-          <div className="rounded-xl border border-border bg-card p-4 text-sm leading-relaxed text-muted-foreground">
+          <div className="rounded-xl border border-border bg-white p-4 text-sm leading-relaxed text-ink-secondary">
             Catatan: bagian dalam kurung siku, misal [Nama Perusahaan], wajib diganti dengan datamu.
             Angka di setiap bullet adalah contoh ilustratif dengan nilai yang masuk akal untuk
             bidangnya, bukan data orang sungguhan. Selalu ganti dengan angka dan pengalaman aslimu.
             CV yang bagus di atas kertas tetap harus jujur isinya.
           </div>
 
-          <section id="admin" className="mt-14 scroll-mt-24">
-            <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">
+          <section id="admin" className="mt-14 scroll-mt-24 border-t border-border pt-8">
+            <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               1. Contoh CV Admin / Staff Administrasi
             </h2>
-            <p className="leading-relaxed text-muted-foreground">
+            <p className="leading-relaxed text-ink-secondary">
               Kapan pakai contoh ini: melamar posisi administrasi perkantoran, staff admin, admin
               gudang dokumen, atau sekretaris. Peran admin dinilai dari ketelitian dan volume kerja,
               jadi bullet-nya memakai angka dokumen dan tingkat kesalahan.
@@ -196,11 +196,11 @@ Administrasi perkantoran, pengarsipan, input data, Microsoft Excel
             />
           </section>
 
-          <section id="fresh-graduate" className="mt-14 scroll-mt-24">
-            <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">
+          <section id="fresh-graduate" className="mt-14 scroll-mt-24 border-t border-border pt-8">
+            <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               2. Contoh CV Fresh Graduate (Umum)
             </h2>
-            <p className="leading-relaxed text-muted-foreground">
+            <p className="leading-relaxed text-ink-secondary">
               Kapan pakai contoh ini: baru lulus dan belum punya pengalaman kerja formal. Pengalaman
               organisasi, panitia, dan proyek skripsi menggantikan pengalaman kerja, tetapi ditulis
               dengan struktur dan angka yang sama seperti pengalaman profesional.
@@ -251,11 +251,11 @@ waktu, kerja tim, komunikasi tertulis, Bahasa Inggris (profesional)`}
             />
           </section>
 
-          <section id="logistics" className="mt-14 scroll-mt-24">
-            <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">
+          <section id="logistics" className="mt-14 scroll-mt-24 border-t border-border pt-8">
+            <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               3. Contoh CV Logistics / Supply Chain Staff
             </h2>
-            <p className="leading-relaxed text-muted-foreground">
+            <p className="leading-relaxed text-ink-secondary">
               Kapan pakai contoh ini: melamar posisi logistics staff, staff gudang, inventory, atau
               supply chain entry level. Bidang ini dinilai dari akurasi stok dan kecepatan proses,
               jadi angka operasional adalah bintangnya.
@@ -304,11 +304,11 @@ Excel, SAP dasar, prinsip 5S, K3 gudang`}
             />
           </section>
 
-          <section id="marketing" className="mt-14 scroll-mt-24">
-            <h2 className="mb-4 font-display text-2xl font-bold md:text-3xl">
+          <section id="marketing" className="mt-14 scroll-mt-24 border-t border-border pt-8">
+            <h2 className="mb-4 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               4. Contoh CV Marketing Staff
             </h2>
-            <p className="leading-relaxed text-muted-foreground">
+            <p className="leading-relaxed text-ink-secondary">
               Kapan pakai contoh ini: melamar posisi marketing staff, social media officer, atau
               digital marketing entry level. Marketing dinilai dari hasil kampanye, jadi bullet
               memakai metrik yang dipahami HRD marketing.
@@ -357,11 +357,11 @@ copywriting, content calendar, Canva, analisis metrik kampanye`}
             />
           </section>
 
-          <section className="mt-14 rounded-2xl border border-border bg-card p-6 sm:p-8">
+          <section className="mt-14 rounded-xl border border-border bg-white p-6 sm:p-8">
             <h2 className="mb-3 font-display text-2xl font-bold">
               Menyiapkan CV untuk program magang atau lowongan baru?
             </h2>
-            <div className="space-y-3 leading-relaxed text-muted-foreground">
+            <div className="space-y-3 leading-relaxed text-ink-secondary">
               <p>
                 Baik untuk melamar kerja pertama maupun mendaftar program pemagangan seperti Program
                 Pemagangan Nasional dari Kementerian Ketenagakerjaan, contoh CV fresh graduate di
@@ -375,7 +375,7 @@ copywriting, content calendar, Canva, analisis metrik kampanye`}
                   href="https://maganghub.kemnaker.go.id"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-medium text-primary hover:underline"
+                  className="font-medium text-[#1565C0] hover:underline"
                 >
                   maganghub.kemnaker.go.id
                 </a>
@@ -386,16 +386,16 @@ copywriting, content calendar, Canva, analisis metrik kampanye`}
           </section>
         </article>
 
-        <section className="border-t border-border bg-primary/5">
-          <div className="mx-auto max-w-3xl px-4 py-14 text-center">
-            <h2 className="mb-3 font-display text-2xl font-bold md:text-3xl">
+        <section className="border-t border-border bg-canvas">
+          <div className="mx-auto max-w-3xl px-4 py-14">
+            <h2 className="mb-3 font-display text-balance text-2xl font-bold tracking-[-0.01em] md:text-3xl">
               Siap ubah contoh ini jadi CV-mu?
             </h2>
-            <p className="mx-auto mb-6 max-w-xl leading-relaxed text-muted-foreground">
+            <p className="mb-6 max-w-xl leading-relaxed text-ink-secondary">
               Salin contoh di atas, buka builder, lalu sesuaikan dengan pengalamanmu. Gratis, tanpa
               akun, unduh PDF tanpa watermark.
             </p>
-            <div className="flex flex-col justify-center gap-3 sm:flex-row">
+            <div className="flex flex-col gap-3 sm:flex-row">
               <Link href="/#builder" className={cn(buttonVariants({ size: "lg" }))}>
                 Pakai contoh ini di builder
               </Link>
@@ -406,17 +406,17 @@ copywriting, content calendar, Canva, analisis metrik kampanye`}
                 Lihat 4 template CV
               </Link>
             </div>
-            <p className="mt-5 text-sm text-muted-foreground">
+            <p className="mt-5 text-sm text-ink-secondary">
               Baru tahu apa itu ATS? Baca{" "}
-              <Link href="/cv-ats-friendly" className="font-medium text-primary hover:underline">
+              <Link href="/cv-ats-friendly" className="font-medium text-[#1565C0] hover:underline">
                 panduan CV ATS-friendly
               </Link>
               , lengkapi dengan{" "}
-              <Link href="/contoh-surat-lamaran" className="font-medium text-primary hover:underline">
+              <Link href="/contoh-surat-lamaran" className="font-medium text-[#1565C0] hover:underline">
                 contoh surat lamaran kerja
               </Link>
               , atau buka{" "}
-              <Link href="/" className="font-medium text-primary hover:underline">
+              <Link href="/" className="font-medium text-[#1565C0] hover:underline">
                 pembuat CV ATS LolosCV
               </Link>
               .

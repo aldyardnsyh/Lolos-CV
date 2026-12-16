@@ -8,7 +8,7 @@ export const alt = "FAQ LolosCV: Harga, Privasi, AI Opsional, dan Cara Pakai"
 export default function Image() {
   return renderOgImage({
     title: "FAQ LolosCV",
-    subtitle: "Jawaban soal biaya Rp 0, keamanan data di browser, mode demo, dan pindah perangkat.",
+    subtitle: "Jawaban soal biaya, keamanan data di browser, mode demo, dan pindah perangkat.",
     badge: "12 Pertanyaan Umum",
   })
 }

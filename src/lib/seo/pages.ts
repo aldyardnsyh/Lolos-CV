@@ -17,10 +17,10 @@ export interface SeoPageEntry {
 export const SEO_PAGES: SeoPageEntry[] = [
   {
     slug: "/",
-    title: "LolosCV: Buat CV ATS-Friendly Gratis, Tanpa Akun & Watermark",
+    title: "LolosCV: Buat CV ATS Gratis, Sesuai Lowongan",
     description:
-      "Buat CV ATS-friendly gratis Rp 0 tanpa akun dan unduh PDF tanpa watermark. Tempel link lowongan LinkedIn, JobStreet, atau Glints untuk hasil relevan.",
-    lastmod: "2026-12-15",
+      "Buat CV ATS gratis yang sesuai lowongan tanpa akun. Tempel link LinkedIn, JobStreet, atau Glints, cek kata kunci yang belum cocok, lalu unduh PDF tanpa watermark.",
+    lastmod: "2026-12-16",
     priority: 1,
     changeFrequency: "weekly",
   },
@@ -35,7 +35,7 @@ export const SEO_PAGES: SeoPageEntry[] = [
   },
   {
     slug: "/template-cv-ats",
-    title: "4 Template CV ATS-Friendly Gratis Tanpa Watermark",
+    title: "4 Template CV ATS-Friendly Gratis",
     description:
       "Bandingkan 4 template CV ATS-friendly gratis tanpa watermark: ATS Classic, ATS + Foto, Creative, dan Modern Minimal. Pilih format pas untuk lamaranmu.",
     lastmod: "2026-12-15",
@@ -64,7 +64,7 @@ export const SEO_PAGES: SeoPageEntry[] = [
     slug: "/faq",
     title: "FAQ: Harga, Privasi, & Cara Pakai",
     description:
-      "Jawaban lengkap seputar LolosCV: biaya Rp 0 tanpa watermark, keamanan data di browser, cara kerja AI opsional, mode demo, dan pindah CV antar perangkat.",
+      "Jawaban seputar biaya, keamanan data di browser, cara kerja AI opsional, mode demo, dan pindah CV antar perangkat.",
     lastmod: "2026-12-15",
     priority: 0.6,
     changeFrequency: "monthly",
@@ -73,7 +73,7 @@ export const SEO_PAGES: SeoPageEntry[] = [
     slug: "/tentang",
     title: "Tentang Kami & Misi CV Gratis Tanpa Batas",
     description:
-      "Kenali PogungSoftwareHouseTeam di balik LolosCV, misi menyediakan pembuat CV ATS-friendly gratis Rp 0 tanpa akun, sumber dana donasi, dan privasi data.",
+      "Kenali PogungSoftwareHouseTeam di balik LolosCV, misi menyediakan pembuat CV ATS-friendly gratis, sumber dana donasi, dan privasi data.",
     lastmod: "2026-12-15",
     priority: 0.6,
     changeFrequency: "monthly",
@@ -91,7 +91,7 @@ export const SEO_PAGES: SeoPageEntry[] = [
     slug: "/terms",
     title: "Ketentuan Penggunaan",
     description:
-      "Ketentuan penggunaan LolosCV: layanan gratis Rp 0 apa adanya, tanggung jawab kebenaran isi CV di pengguna, tanpa afiliasi, dan tanpa jaminan hasil.",
+      "Ketentuan penggunaan LolosCV: layanan gratis apa adanya, tanggung jawab kebenaran isi CV di pengguna, tanpa afiliasi, dan tanpa jaminan hasil.",
     lastmod: "2026-12-15",
     priority: 0.6,
     changeFrequency: "monthly",
