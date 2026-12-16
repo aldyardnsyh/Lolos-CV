@@ -2,6 +2,7 @@
 
 import type { ExtractedDocument, ExtractedLine, SpatialSpan } from "./cv-parser"
 import { hasLeadingBullet, repairPdfArtifacts } from "./cv-normalizer"
+import { repairFragmentedWords } from "./text-repair"
 
 export type { ExtractedDocument, ExtractedLine, SpatialSpan }
 
@@ -147,7 +148,7 @@ function joinSideSpans(spans: InternalSpan[]): {
     .filter((l) => l.url)
 
   return {
-    text: text.replace(/\s{2,}/g, " ").trim(),
+    text: repairFragmentedWords(text.replace(/\s{2,}/g, " ").trim()),
     links: cleanedLinks,
   }
 }
@@ -458,7 +459,7 @@ function ocrPageToExtractedLines(
   const fallbackLines: ExtractedLine[] = []
   let y = 0
   for (const raw of String(data.text ?? "").split(/\r?\n/)) {
-    const cleaned = repairPdfArtifacts(raw).trim()
+    const cleaned = repairFragmentedWords(repairPdfArtifacts(raw).trim())
     if (!cleaned) {
       y += 8
       continue
@@ -957,8 +958,12 @@ function parseDocxParagraph(
     }
   }
 
-  leftText = repairPdfArtifacts(leftText).replace(/\s{2,}/g, " ").trim()
-  rightText = repairPdfArtifacts(rightText).replace(/\s{2,}/g, " ").trim()
+  leftText = repairFragmentedWords(
+    repairPdfArtifacts(leftText).replace(/\s{2,}/g, " ").trim()
+  )
+  rightText = repairFragmentedWords(
+    repairPdfArtifacts(rightText).replace(/\s{2,}/g, " ").trim()
+  )
   const text = [leftText, rightText].filter(Boolean).join(" ").trim()
   if (!text) return null
 
@@ -1111,7 +1116,7 @@ export async function extractFromPlainText(
   let y = 0
 
   for (const raw of text.replace(/\r\n?/g, "\n").split("\n")) {
-    const cleaned = repairPdfArtifacts(raw)
+    const cleaned = repairFragmentedWords(repairPdfArtifacts(raw))
     if (!cleaned.trim()) {
       y += 8
       continue

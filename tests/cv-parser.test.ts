@@ -1253,7 +1253,7 @@ Indonesian (Native), English (Professional Working Proficiency)
     assert.equal(d.personalInfo.location, "Surabaya, Indonesia")
     assert.equal(d.personalInfo.phone, "0813-5555-9999")
     assert.equal(d.personalInfo.email, "budi.santoso@mail.com")
-    assert.equal(d.personalInfo.portfolio, "github.com/budisantoso")
+    assert.equal(d.personalInfo.github, "github.com/budisantoso")
 
     assert.ok(d.summary.includes("Pragmatic web developer"))
 

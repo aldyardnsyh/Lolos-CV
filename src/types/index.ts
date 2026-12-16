@@ -8,6 +8,7 @@ export interface ResumePersonalInfo {
   location: string
   linkedin: string
   portfolio: string
+  github?: string
   photo?: string
 }
 

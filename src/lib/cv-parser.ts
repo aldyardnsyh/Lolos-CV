@@ -25,6 +25,7 @@ import {
   repairPdfArtifacts,
   repairTrackedText,
 } from "./cv-normalizer"
+import { repairFragmentedWords } from "./text-repair"
 
 // ---------------------------------------------------------------------------
 // Shared Extraction Document Types (pure TS, zero DOM dependencies)
@@ -387,7 +388,7 @@ function stringToExtractedLines(rawText: string): ExtractedLine[] {
       }
     )
 
-    const trimmed = withoutMdLinks.trim()
+    const trimmed = repairFragmentedWords(withoutMdLinks.trim())
     if (!trimmed || PRINT_CHROME_RE.test(trimmed)) {
       y += 12
       continue
@@ -604,6 +605,7 @@ function parsePersonalInfo(headerLines: ExtractedLine[]): ResumePersonalInfo {
     location: "",
     linkedin: "",
     portfolio: "",
+    github: "",
   }
 
   if (headerLines.length === 0) return info
@@ -619,6 +621,8 @@ function parsePersonalInfo(headerLines: ExtractedLine[]): ResumePersonalInfo {
         if (!info.phone) info.phone = cleanPhone(url.replace(/^tel:/i, ""))
       } else if (/linkedin\.com\//i.test(url)) {
         if (!info.linkedin) info.linkedin = normalizeDisplayUrl(url)
+      } else if (/github\.com\//i.test(url)) {
+        if (!info.github) info.github = normalizeDisplayUrl(url)
       } else if (/^https?:\/\//i.test(url)) {
         if (!info.portfolio) info.portfolio = normalizeDisplayUrl(url)
       }
@@ -721,6 +725,8 @@ function parsePersonalInfo(headerLines: ExtractedLine[]): ResumePersonalInfo {
         const cleanedUrl = normalizeDisplayUrl(urlM[0])
         if (/linkedin\.com/i.test(cleanedUrl)) {
           if (!info.linkedin) info.linkedin = cleanedUrl
+        } else if (/github\.com/i.test(cleanedUrl)) {
+          if (!info.github) info.github = cleanedUrl
         } else if (!info.portfolio) {
           info.portfolio = cleanedUrl
         }

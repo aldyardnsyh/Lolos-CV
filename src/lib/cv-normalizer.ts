@@ -10,6 +10,7 @@ import type {
   ResumeSkill,
   ResumeSkillGroup,
 } from "@/types"
+import { repairFragmentedWords } from "./text-repair"
 
 // ---------------------------------------------------------------------------
 // Month & Date Normalization (EN + ID)
@@ -250,7 +251,9 @@ const LETTER_LANG_NEXT = new Set([
 export function repairTrackedText(raw: string): string {
   let s = repairPdfArtifacts(raw)
   if (!s.trim()) return ""
-  if (!HAS_TRACKED_UPPER_RE.test(s)) return s.replace(/\s{2,}/g, " ").trim()
+  if (!HAS_TRACKED_UPPER_RE.test(s)) {
+    return repairFragmentedWords(s.replace(/\s{2,}/g, " ").trim())
+  }
 
   // 1. Fully letter-spaced runs of >= 3 single uppercase letters:
   //    e.g. "S U M M A R Y" or "E D U C A T I O N" or "W O R K   E X P E R I E N C E"
@@ -282,7 +285,7 @@ export function repairTrackedText(raw: string): string {
     }
   )
 
-  return s.replace(/\s{2,}/g, " ").trim()
+  return repairFragmentedWords(s.replace(/\s{2,}/g, " ").trim())
 }
 
 export function cleanPhone(raw: string): string {
@@ -336,7 +339,7 @@ export function cleanBulletLine(raw: string): string {
   while (LEADING_BULLET_RE.test(s)) {
     s = s.replace(LEADING_BULLET_RE, "").trimStart()
   }
-  return s.replace(/\s{2,}/g, " ").trim()
+  return repairFragmentedWords(s.replace(/\s{2,}/g, " ").trim())
 }
 
 const PLACEHOLDER_PROJECT_LINK_RE =
@@ -500,30 +503,33 @@ function dedupeStrings(list: string[]): string[] {
 
 export function normalizeResumeFields(data: ResumeData): ResumeData {
   const p = data.personalInfo ?? ({} as ResumePersonalInfo)
+  const repairField = (value: string | undefined): string =>
+    repairFragmentedWords(repairPdfArtifacts(value ?? ""))
+      .replace(/\s*\n\s*/g, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim()
   const personalInfo: ResumePersonalInfo = {
     fullName: repairTrackedText(p.fullName ?? ""),
     headline: p.headline ? repairTrackedText(p.headline) : "",
     email: repairPdfArtifacts(p.email ?? "").trim(),
     phone: cleanPhone(p.phone ?? ""),
-    location: repairPdfArtifacts(p.location ?? "").trim(),
+    location: repairField(p.location),
     linkedin: normalizeDisplayUrl(p.linkedin ?? ""),
     portfolio: normalizeDisplayUrl(p.portfolio ?? ""),
+    github: normalizeDisplayUrl(p.github ?? ""),
     ...(p.photo ? { photo: p.photo } : {}),
   }
 
-  const summary = repairPdfArtifacts(data.summary ?? "")
-    .replace(/\s*\n\s*/g, " ")
-    .replace(/\s{2,}/g, " ")
-    .trim()
+  const summary = repairField(data.summary ?? "")
 
   const experiences: ResumeExperience[] = (data.experiences ?? [])
     .map((exp, idx) => {
       const dates = normalizeStartEnd(exp.startDate, exp.endDate, exp.current)
       return {
         id: exp.id || `exp_${idx + 1}`,
-        company: repairPdfArtifacts(exp.company ?? "").trim(),
-        position: repairPdfArtifacts(exp.position ?? "").trim(),
-        location: repairPdfArtifacts(exp.location ?? "").trim(),
+        company: repairField(exp.company),
+        position: repairField(exp.position),
+        location: repairField(exp.location),
         startDate: dates.startDate,
         endDate: dates.endDate,
         current: dates.current,
@@ -537,9 +543,9 @@ export function normalizeResumeFields(data: ResumeData): ResumeData {
       const dates = normalizeStartEnd(org.startDate, org.endDate, org.current)
       return {
         id: org.id || `org_${idx + 1}`,
-        organization: repairPdfArtifacts(org.organization ?? "").trim(),
-        position: repairPdfArtifacts(org.position ?? "").trim(),
-        location: repairPdfArtifacts(org.location ?? "").trim(),
+        organization: repairField(org.organization),
+        position: repairField(org.position),
+        location: repairField(org.location),
         startDate: dates.startDate,
         endDate: dates.endDate,
         current: dates.current,
@@ -553,10 +559,10 @@ export function normalizeResumeFields(data: ResumeData): ResumeData {
       const dates = normalizeStartEnd(rs.startDate, rs.endDate, rs.current)
       return {
         id: rs.id || `rs_${idx + 1}`,
-        title: repairPdfArtifacts(rs.title ?? "").trim(),
-        status: repairPdfArtifacts(rs.status ?? "").trim(),
-        organization: repairPdfArtifacts(rs.organization ?? "").trim(),
-        location: repairPdfArtifacts(rs.location ?? "").trim(),
+        title: repairField(rs.title),
+        status: repairField(rs.status),
+        organization: repairField(rs.organization),
+        location: repairField(rs.location),
         startDate: dates.startDate,
         endDate: dates.endDate,
         current: dates.current,
@@ -568,11 +574,11 @@ export function normalizeResumeFields(data: ResumeData): ResumeData {
   const projects: ResumeProject[] = (data.projects ?? [])
     .map((proj, idx) => {
       const techs = (proj.technologies ?? [])
-        .map((t) => repairPdfArtifacts(String(t ?? "")).trim())
+        .map((t) => repairField(String(t ?? "")))
         .filter((t) => t && !isPlaceholderProjectUrl(t))
       return {
         id: proj.id || `proj_${idx + 1}`,
-        name: repairPdfArtifacts(proj.name ?? "").trim(),
+        name: repairField(proj.name),
         description: cleanBulletsText(proj.description ?? ""),
         url: normalizeProjectUrl(proj.url ?? ""),
         technologies: techs,
@@ -582,9 +588,9 @@ export function normalizeResumeFields(data: ResumeData): ResumeData {
 
   const education: ResumeEducation[] = (data.education ?? [])
     .map((edu, idx) => {
-      const institution = repairPdfArtifacts(edu.institution ?? "").trim()
-      const degree = repairPdfArtifacts(edu.degree ?? "").trim()
-      const field = repairPdfArtifacts(edu.field ?? "").trim()
+      const institution = repairField(edu.institution)
+      const degree = repairField(edu.degree)
+      const field = repairField(edu.field)
       const inferredLevel: "univ" | "school" =
         edu.level === "school" || SCHOOL_LEVEL_RE.test(`${institution} ${degree}`)
           ? "school"
@@ -598,15 +604,9 @@ export function normalizeResumeFields(data: ResumeData): ResumeData {
         endDate: normalizeDateToYearMonth(edu.endDate ?? ""),
         gpa: cleanGpa(edu.gpa ?? ""),
         level: inferredLevel,
-        thesisTitle: repairPdfArtifacts(edu.thesisTitle ?? "")
-          .replace(/\s*\n\s*/g, " ")
-          .replace(/\s{2,}/g, " ")
-          .trim(),
+        thesisTitle: repairField(edu.thesisTitle),
         thesisDescription: cleanBulletsText(edu.thesisDescription ?? ""),
-        researchTitle: repairPdfArtifacts(edu.researchTitle ?? "")
-          .replace(/\s*\n\s*/g, " ")
-          .replace(/\s{2,}/g, " ")
-          .trim(),
+        researchTitle: repairField(edu.researchTitle),
         researchDescription: cleanBulletsText(edu.researchDescription ?? ""),
       }
     })
@@ -615,9 +615,9 @@ export function normalizeResumeFields(data: ResumeData): ResumeData {
   const skillGroups: ResumeSkillGroup[] = (data.skillGroups ?? [])
     .map((g, idx) => ({
       id: g.id || `sg_${idx + 1}`,
-      title: repairPdfArtifacts(g.title ?? "").replace(/:$/, "").trim(),
+      title: repairField(g.title).replace(/:$/, ""),
       items: dedupeStrings(
-        (g.items ?? []).map((x) => repairPdfArtifacts(String(x ?? "")).trim())
+        (g.items ?? []).map((x) => repairField(String(x ?? "")))
       ),
     }))
     .filter((g) => g.title || g.items.length > 0)
@@ -625,7 +625,7 @@ export function normalizeResumeFields(data: ResumeData): ResumeData {
   const skills: ResumeSkill[] = (data.skills ?? [])
     .map((s, idx) => ({
       id: s.id || `sk_${idx + 1}`,
-      name: repairPdfArtifacts(s.name ?? "").trim(),
+      name: repairField(s.name),
       level: s.level || "intermediate",
     }))
     .filter((s) => s.name)
@@ -642,7 +642,7 @@ export function normalizeResumeFields(data: ResumeData): ResumeData {
       return {
         id: a.id || `aw_${idx + 1}`,
         title: cleanBulletLine(a.title ?? ""),
-        organizer: repairPdfArtifacts(a.organizer ?? "").trim(),
+        organizer: repairField(a.organizer),
         month,
         year,
       }
