@@ -2,10 +2,10 @@ import type { MetadataRoute } from "next"
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "LolosCV - Pembuat CV ATS-Friendly Gratis",
+    name: "LolosCV - Buat CV ATS Gratis",
     short_name: "LolosCV",
     description:
-      "Buat CV ATS-friendly gratis Rp 0 tanpa akun dan unduh PDF tanpa watermark.",
+      "Buat CV ATS gratis yang sesuai lowongan. Tempel link lowongan, cek kata kunci, lalu unduh PDF tanpa watermark.",
     start_url: "/",
     display: "standalone",
     background_color: "#ffffff",

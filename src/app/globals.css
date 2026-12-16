@@ -6,52 +6,56 @@
 
 @layer base {
   :root {
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 211 57% 21%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 214 100% 95%;
-    --accent-foreground: 214 95% 38%;
-    --destructive: 0 84% 60%;
-    --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 211 57% 21%;
-    --radius: 0.75rem;
-    --sidebar-background: 222 47% 11%;
-    --sidebar-foreground: 0 0% 100%;
-    --sidebar-primary: 214 100% 55%;
-    --sidebar-primary-foreground: 0 0% 100%;
-  }
+    /* Brand ramp (Color Pallete New Fresh.png) */
+    --blue-50: 205 87% 94%;
+    --blue-100: 207 89% 86%;
+    --blue-200: 207 90% 77%;
+    --blue-300: 207 89% 68%;
+    --blue-400: 207 90% 61%;
+    --blue-500: 207 90% 54%;
+    --blue-600: 208 79% 51%;
+    --blue-700: 210 79% 46%;
+    --blue-800: 212 80% 42%;
+    --blue-900: 216 85% 34%;
 
-  .dark {
-    --background: 222 47% 11%;
-    --foreground: 210 40% 98%;
-    --card: 222 47% 14%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222 47% 14%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 210 40% 92%;
-    --primary-foreground: 211 57% 18%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 214 50% 20%;
-    --accent-foreground: 214 100% 70%;
-    --destructive: 0 63% 31%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217 33% 17%;
-    --input: 217 33% 17%;
-    --ring: 210 40% 92%;
+    /* Surface & ink */
+    --background: 0 0% 100%;
+    --foreground: 217 57% 14%;
+    --card: 0 0% 100%;
+    --card-foreground: 217 57% 14%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 217 57% 14%;
+
+    /* Aksi & aksen */
+    --primary: 216 85% 34%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 205 87% 94%;
+    --secondary-foreground: 216 85% 34%;
+    --accent: 205 87% 94%;
+    --accent-foreground: 216 85% 34%;
+    --ring: 212 80% 42%;
+
+    /* Netral */
+    --muted: 213 65% 97%;
+    --muted-foreground: 215 18% 43%;
+    --border: 212 46% 89%;
+    --input: 213 19% 54%;
+    --ink-secondary: 215 22% 34%;
+    --canvas: 210 60% 98%;
+
+    /* Status */
+    --destructive: 0 74% 42%;
+    --destructive-foreground: 0 0% 100%;
+    --success: 142 72% 29%;
+    --warning: 26 90% 37%;
+
+    --radius: 0.625rem;
+
+    /* Motion */
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --dur-fast: 140ms;
+    --dur-base: 220ms;
+    --dur-reveal: 480ms;
   }
 }
 
@@ -69,6 +73,36 @@
     text-wrap: balance;
   }
 }
+
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(10px);
+}
+[data-reveal][data-visible="true"] {
+  opacity: 1;
+  transform: none;
+  transition: opacity var(--dur-reveal) var(--ease-out),
+    transform var(--dur-reveal) var(--ease-out);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.hero-in {
+  animation: hero-in 480ms var(--ease-out) both;
+}
+.hero-in-1 { animation-delay: 60ms; }
+.hero-in-2 { animation-delay: 120ms; }
+.hero-in-3 { animation-delay: 180ms; }
+.hero-in-4 { animation-delay: 240ms; }
 
 /* Animasi UI (keyframes sendiri, tanpa dependensi): toast, modal. */
 @keyframes toast-in {
@@ -100,6 +134,14 @@ html {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+  [data-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+  .hero-in {
+    animation: none;
+  }
 }
 
 .skip-link {
@@ -110,14 +152,14 @@ html {
   padding: 0.75rem 1.5rem;
   background: hsl(var(--primary));
   color: hsl(var(--primary-foreground));
-  border-radius: 0 0 0.75rem 0;
+  border-radius: 0 0 8px 0;
 }
 .skip-link:focus {
   left: 0;
 }
 
 ::selection {
-  background-color: hsl(var(--primary) / 0.2);
+  background-color: hsl(var(--secondary));
   color: hsl(var(--foreground));
 }
 
@@ -171,33 +213,33 @@ html {
     /* Fix print dark mode: paksa seluruh variabel tema ke nilai LIGHT agar
        template yang memakai warna tema (Creative/Modern) tidak tercetak
        sebagai teks putih di kertas putih. Nilai = salinan :root. */
-    --background: 210 40% 98%;
-    --foreground: 222 47% 11%;
+    --background: 0 0% 100%;
+    --foreground: 217 57% 14%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 217 57% 14%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 211 57% 21%;
+    --popover-foreground: 217 57% 14%;
+    --primary: 216 85% 34%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 214 100% 95%;
-    --accent-foreground: 214 95% 38%;
-    --destructive: 0 84% 60%;
+    --secondary: 205 87% 94%;
+    --secondary-foreground: 216 85% 34%;
+    --muted: 213 65% 97%;
+    --muted-foreground: 215 18% 43%;
+    --accent: 205 87% 94%;
+    --accent-foreground: 216 85% 34%;
+    --destructive: 0 74% 42%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 211 57% 21%;
+    --border: 212 46% 89%;
+    --input: 213 19% 54%;
+    --ring: 212 80% 42%;
   }
   #resume-print-clone * {
     box-shadow: none !important;
     border-radius: 0 !important;
   }
   /* Print surat lamaran: pola sama dengan #resume-print-clone (clone node di-
-     append ke body oleh cover-letter.tsx). Format surat resmi: serif, 12px,
-     hitam di atas putih, tanpa warna (ATS-safe). */
+     append ke body oleh cover-letter.tsx). Format cover letter modern dengan
+     kop surat dari header CV, hitam di atas putih (ATS-safe). */
   #cover-letter-print {
     display: block !important;
     position: absolute !important;
@@ -212,14 +254,42 @@ html {
     border-radius: 0 !important;
     color: #111111 !important;
     color-scheme: light;
-    font-family: "Times New Roman", Times, serif !important;
-    font-size: 12px !important;
-    line-height: 1.6 !important;
+    font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif !important;
+    font-size: 11.5px !important;
+    line-height: 1.65 !important;
   }
   #cover-letter-print * {
-    color: #111111 !important;
     background: transparent !important;
     box-shadow: none !important;
     border-radius: 0 !important;
+  }
+  #cover-letter-print .cl-letterhead {
+    border-bottom: 1.5px solid #1f2937 !important;
+    padding-bottom: 10px !important;
+    margin-bottom: 18px !important;
+  }
+  #cover-letter-print .cl-letterhead-name {
+    color: #111111 !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    line-height: 1.2 !important;
+  }
+  #cover-letter-print .cl-letterhead-headline {
+    color: #374151 !important;
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    margin-top: 2px !important;
+  }
+  #cover-letter-print .cl-letterhead-meta {
+    color: #4b5563 !important;
+    font-size: 10px !important;
+    margin-top: 4px !important;
+    line-height: 1.45 !important;
+  }
+  #cover-letter-print .cl-letter-body {
+    color: #111111 !important;
+    font-size: 11.5px !important;
+    line-height: 1.65 !important;
+    white-space: pre-wrap !important;
   }
 }

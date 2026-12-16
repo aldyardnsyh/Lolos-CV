@@ -1,24 +1,20 @@
 import type { Metadata, Viewport } from "next"
-import { Plus_Jakarta_Sans, Poppins } from "next/font/google"
+import { Archivo, Source_Sans_3 } from "next/font/google"
 import { SITE_URL } from "@/lib/site"
 import { getSeoPage } from "@/lib/seo/pages"
 import "./globals.css"
 
 const LANDING = getSeoPage("/")
 
-const jakarta = Plus_Jakarta_Sans({
+const archivo = Archivo({
   subsets: ["latin"],
-  variable: "--font-jakarta",
+  variable: "--font-archivo",
   display: "swap",
 })
 
-// Poppins hanya dipakai di class font-display (heading) dengan weight 600
-// (font-semibold, termasuk default CardTitle) dan 700 (font-bold). Weight lain
-// dihapus agar tidak membebani load font (CWV, docs/seo-plan-2026-11.md S2).
-const poppins = Poppins({
+const sourceSans = Source_Sans_3({
   subsets: ["latin"],
-  weight: ["600", "700"],
-  variable: "--font-poppins",
+  variable: "--font-source-sans",
   display: "swap",
 })
 
@@ -40,7 +36,7 @@ const siteGraphJsonLd = {
         height: 192,
       },
       description:
-        "Pembuat CV ATS-friendly gratis Rp 0 dari PogungSoftwareHouseTeam, tanpa daftar akun dan unduh PDF tanpa watermark.",
+        "Pembuat CV ATS-friendly dari PogungSoftwareHouseTeam. Susun CV, cek kecocokan kata kunci, dan unduh PDF tanpa watermark.",
     },
     {
       "@type": "WebSite",
@@ -57,11 +53,8 @@ const siteGraphJsonLd = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  colorScheme: "light dark",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
-    { media: "(prefers-color-scheme: dark)", color: "#0b1120" },
-  ],
+  colorScheme: "light",
+  themeColor: "#FFFFFF",
 }
 
 export const metadata: Metadata = {
@@ -103,14 +96,8 @@ export default function RootLayout({
 }) {
   return (
     <html lang="id" className="scroll-smooth" suppressHydrationWarning>
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `try{if(localStorage.getItem("theme")==="dark")document.documentElement.classList.add("dark")}catch(e){}`,
-          }}
-        />
-      </head>
-      <body className={`${jakarta.variable} ${poppins.variable} min-h-screen`}>
+      <head />
+      <body className={`${archivo.variable} ${sourceSans.variable} min-h-screen`}>
         <a href="#main" className="skip-link">Langsung ke konten utama</a>
         <script
           type="application/ld+json"

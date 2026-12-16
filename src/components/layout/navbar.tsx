@@ -4,7 +4,7 @@ import { useState, useEffect, type MouseEvent } from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu, X, CheckCircle2, Key, Sun, Moon } from "lucide-react"
+import { Menu, X, CheckCircle2, Key } from "lucide-react"
 import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { getApiConfig } from "@/lib/api"
@@ -21,11 +21,9 @@ export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false)
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [apiConfigured, setApiConfigured] = useState(false)
-  const [isDark, setIsDark] = useState(false)
 
   useEffect(() => {
     setApiConfigured(!!getApiConfig())
-    setIsDark(document.documentElement.classList.contains("dark"))
     const handleScroll = () => setIsScrolled(window.scrollY > 20)
     handleScroll()
     window.addEventListener("scroll", handleScroll, { passive: true })
@@ -49,15 +47,6 @@ export function Navbar() {
     }
   }, [isMobileMenuOpen])
 
-  const toggleTheme = () => {
-    const next = !isDark
-    setIsDark(next)
-    document.documentElement.classList.toggle("dark", next)
-    try {
-      localStorage.setItem("theme", next ? "dark" : "light")
-    } catch {}
-  }
-
   const handleHashLink = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
     setIsMobileMenuOpen(false)
     if (pathname === "/") {
@@ -77,33 +66,26 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "fixed top-0 left-0 right-0 z-50 transition-all duration-300",
-        isScrolled
-          ? "bg-white/80 dark:bg-background/80 backdrop-blur-xl border-b border-border shadow-sm"
-          : "bg-transparent"
+        "fixed top-0 left-0 right-0 z-50 border-b border-border bg-white transition-shadow duration-150",
+        isScrolled && "shadow-lift"
       )}
     >
       <div className="container flex h-16 items-center justify-between gap-4">
         <Link
           href="/"
           onClick={(e) => handleHashLink(e, "hero")}
-          className="flex items-center gap-2 group shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex items-center gap-2 shrink-0 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
         >
-          <div className="relative">
-            <div className="absolute inset-0 bg-primary rounded-xl blur-sm opacity-60 group-hover:opacity-100 transition-opacity" />
-            <div className="relative overflow-hidden rounded-xl">
-              <Image
-                src="/icon.png"
-                alt="Logo LolosCV"
-                width={36}
-                height={36}
-                sizes="36px"
-                className="h-9 w-9"
-                priority
-              />
-            </div>
-          </div>
-          <span className="text-xl font-bold text-foreground">
+          <Image
+            src="/icon.png"
+            alt="Logo LolosCV"
+            width={36}
+            height={36}
+            sizes="36px"
+            className="h-9 w-9 rounded-lg"
+            priority
+          />
+          <span className="font-display text-xl font-bold text-ink">
             Lolos<span className="text-primary">CV</span>
           </span>
         </Link>
@@ -117,10 +99,10 @@ export function Navbar() {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "px-3.5 py-2 text-sm font-medium rounded-lg transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  "px-3 py-2 text-sm font-medium rounded-lg transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   active
-                    ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    ? "bg-secondary text-ink"
+                    : "text-ink-secondary hover:bg-muted hover:text-ink"
                 )}
               >
                 {item.label}
@@ -129,22 +111,14 @@ export function Navbar() {
           })}
         </nav>
 
-        <div className="hidden lg:flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={isDark ? "Aktifkan mode terang" : "Aktifkan mode gelap"}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-lg hover:bg-accent text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            {isDark ? <Sun className="w-5 h-5" aria-hidden="true" /> : <Moon className="w-5 h-5" aria-hidden="true" />}
-          </button>
+        <div className="hidden lg:flex items-center gap-2 shrink-0">
           <Link
             href="/#api-settings"
             onClick={(e) => handleHashLink(e, "api-settings")}
-            className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "relative")}
+            className={cn(buttonVariants({ variant: "ghost", size: "sm" }))}
           >
             {apiConfigured ? (
-              <CheckCircle2 className="w-4 h-4 mr-2 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <CheckCircle2 className="w-4 h-4 mr-2 text-primary" aria-hidden="true" />
             ) : (
               <Key className="w-4 h-4 mr-2" aria-hidden="true" />
             )}
@@ -161,7 +135,7 @@ export function Navbar() {
 
         <button
           type="button"
-          className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg hover:bg-accent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="lg:hidden inline-flex h-11 w-11 items-center justify-center rounded-lg text-ink transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
           aria-label={isMobileMenuOpen ? "Tutup menu" : "Buka menu"}
           aria-expanded={isMobileMenuOpen}
@@ -178,11 +152,11 @@ export function Navbar() {
       <div
         id="mobile-navigation"
         className={cn(
-          "lg:hidden border-b border-border bg-white/95 dark:bg-background/95 backdrop-blur-xl transition-all duration-300 overflow-hidden",
+          "lg:hidden border-b border-border bg-white overflow-hidden transition-[max-height] duration-200",
           isMobileMenuOpen ? "max-h-[32rem]" : "max-h-0 border-b-0"
         )}
       >
-        <nav aria-label="Navigasi seluler" className="container py-4 space-y-1.5">
+        <nav aria-label="Navigasi seluler" className="container py-4 space-y-1">
           {NAV_LINKS.map((item) => {
             const active = pathname === item.href
             return (
@@ -192,35 +166,24 @@ export function Navbar() {
                 aria-current={active ? "page" : undefined}
                 onClick={() => setIsMobileMenuOpen(false)}
                 className={cn(
-                  "flex min-h-[44px] w-full items-center px-4 py-2.5 text-sm font-medium rounded-lg transition-colors",
+                  "flex min-h-[44px] w-full items-center px-3 py-2.5 text-sm font-medium rounded-lg transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   active
-                    ? "bg-accent text-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-accent"
+                    ? "bg-secondary text-ink"
+                    : "text-ink-secondary hover:bg-muted hover:text-ink"
                 )}
               >
                 {item.label}
               </Link>
             )
           })}
-          <hr className="border-border my-2" />
-          <button
-            type="button"
-            onClick={() => {
-              toggleTheme()
-              setIsMobileMenuOpen(false)
-            }}
-            className="flex min-h-[44px] w-full items-center px-4 py-2.5 text-sm font-medium text-muted-foreground hover:text-foreground rounded-lg hover:bg-accent transition-colors"
-          >
-            {isDark ? <Sun className="w-4 h-4 mr-2.5" aria-hidden="true" /> : <Moon className="w-4 h-4 mr-2.5" aria-hidden="true" />}
-            {isDark ? "Mode Terang" : "Mode Gelap"}
-          </button>
+          <div className="my-2 border-t border-border" />
           <Link
             href="/#api-settings"
             onClick={(e) => handleHashLink(e, "api-settings")}
             className={cn(buttonVariants({ variant: "ghost" }), "w-full justify-start min-h-[44px]")}
           >
             {apiConfigured ? (
-              <CheckCircle2 className="w-4 h-4 mr-2.5 text-emerald-600 dark:text-emerald-400" aria-hidden="true" />
+              <CheckCircle2 className="w-4 h-4 mr-2.5 text-primary" aria-hidden="true" />
             ) : (
               <Key className="w-4 h-4 mr-2.5" aria-hidden="true" />
             )}

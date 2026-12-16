@@ -1,4 +1,4 @@
-import * as React from "react"
+﻿import * as React from "react"
 import { cn } from "@/lib/utils"
 
 interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
@@ -9,10 +9,10 @@ interface ProgressProps extends React.HTMLAttributes<HTMLDivElement> {
 const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
   ({ className, value = 0, variant = "default", ...props }, ref) => {
     const variantStyles = {
-      default: "bg-primary",
-      success: "bg-emerald-500",
-      warning: "bg-amber-500",
-      danger: "bg-red-500",
+      default: "bg-[#1565C0]",
+      success: "bg-success",
+      warning: "bg-warning",
+      danger: "bg-danger",
     }
 
     return (
@@ -26,7 +26,7 @@ const Progress = React.forwardRef<HTMLDivElement, ProgressProps>(
       >
         <div
           className={cn(
-            "h-full w-full flex-1 rounded-full transition-all duration-500 ease-out",
+            "h-full w-full flex-1 rounded-full transition-transform duration-300 ease-out",
             variantStyles[variant]
           )}
           style={{ transform: `translateX(-${100 - Math.min(Math.max(value, 0), 100)}%)` }}

@@ -31,41 +31,37 @@ const FOOTER_PAGE_LINKS = [
 
 export function Footer() {
   return (
-    <footer className="border-t border-border bg-card">
+    <footer className="border-t border-border bg-canvas">
       <div className="container py-12 md:py-16">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-2">
-            <Link href="/" className="inline-flex items-center gap-2 mb-4">
-              <div className="relative">
-                <Image
-                  src="/icon.png"
-                  alt="Logo LolosCV"
-                  width={36}
-                  height={36}
-                  sizes="36px"
-                  className="h-9 w-9 rounded-xl"
-                />
-              </div>
-              <span className="text-xl font-bold text-foreground">
+            <Link href="/" className="inline-flex items-center gap-2 mb-4 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2">
+              <Image
+                src="/icon.png"
+                alt="Logo LolosCV"
+                width={36}
+                height={36}
+                sizes="36px"
+                className="h-9 w-9 rounded-lg"
+              />
+              <span className="font-display text-xl font-bold text-ink">
                 Lolos<span className="text-primary">CV</span>
               </span>
             </Link>
             <p className="text-muted-foreground text-sm leading-relaxed max-w-md">
-              Pembuat CV ramah ATS gratis Rp 0, tanpa daftar akun dan tanpa watermark.
-              Analisis persyaratan lowongan, cek kecocokan kata kunci, dan unduh PDF siap kirim.
+              Pembuat CV ramah ATS yang bisa dipakai tanpa daftar akun, dengan unduhan PDF tanpa watermark.
+              Analisis persyaratan lowongan, cek kecocokan kata kunci, lalu unduh PDF siap kirim.
             </p>
           </div>
 
           <div>
-            <p className="font-semibold mb-4 text-sm uppercase tracking-wider text-foreground">
-              Fitur Utama
-            </p>
+            <p className="font-semibold mb-4 text-sm text-ink">Fitur Utama</p>
             <ul className="space-y-3">
               {TOOL_LINKS.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    className="text-sm text-muted-foreground transition-colors hover:text-ink"
                   >
                     {item.label}
                   </Link>
@@ -75,9 +71,7 @@ export function Footer() {
           </div>
 
           <div>
-            <p className="font-semibold mb-4 text-sm uppercase tracking-wider text-foreground">
-              Sumber Lowongan
-            </p>
+            <p className="font-semibold mb-4 text-sm text-ink">Sumber Lowongan</p>
             <p className="text-xs text-muted-foreground leading-relaxed mb-4">
               Tempel link lowongan dari platform ini ke Job Analyzer. Paling andal dari halaman lowongan aslinya.
               Kalau satu platform memblokir akses otomatis, pakai tombol Tempel Teks.
@@ -89,7 +83,7 @@ export function Footer() {
                     href={item.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                    className="text-sm text-muted-foreground transition-colors hover:text-ink"
                   >
                     {item.name}
                   </a>
@@ -108,7 +102,7 @@ export function Footer() {
               <Link
                 key={item.href}
                 href={item.href}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+                className="text-sm text-muted-foreground transition-colors hover:text-ink"
               >
                 {item.label}
               </Link>
