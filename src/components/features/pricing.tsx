@@ -5,6 +5,7 @@ import { Check, Heart, Trophy } from "lucide-react"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { DonationCard } from "@/components/features/donation-card"
+import { Reveal } from "@/components/ui/reveal"
 
 const freeFeatures = [
   "Semua template CV (ATS Classic, ATS + Foto, Creative, Modern Minimal)",
@@ -20,12 +21,6 @@ interface Donor {
   name: string
   amount: number
 }
-
-const RANK_STYLES = [
-  "bg-amber-100 text-amber-700 border-amber-300 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800",
-  "bg-slate-100 text-slate-600 border-slate-300 dark:bg-slate-800/60 dark:text-slate-300 dark:border-slate-700",
-  "bg-orange-100 text-orange-700 border-orange-300 dark:bg-orange-950/40 dark:text-orange-300 dark:border-orange-800",
-]
 
 export function Pricing() {
   const [donors, setDonors] = useState<Donor[]>([])
@@ -50,174 +45,177 @@ export function Pricing() {
   }, [loadDonors])
 
   return (
-    <section id="pricing" className="py-24 relative">
-      <div className="absolute inset-0 bg-primary/5 pointer-events-none" />
+    <section id="pricing" className="border-y border-border bg-canvas py-20 md:py-28">
+      <div className="container max-w-5xl">
+        <Reveal>
+          <div className="border-t border-border pt-4 max-w-3xl">
+            <div className="flex items-baseline gap-3">
+              <span className="font-display text-sm font-semibold tabular-nums text-[#1565C0]">09</span>
+              <h2 className="font-display text-3xl md:text-4xl font-bold tracking-[-0.02em] text-balance">
+                Gratis untuk Semua
+              </h2>
+            </div>
+            <p className="mt-3 max-w-[60ch] text-[17px] leading-relaxed text-ink-secondary">
+              Semua fitur utama terbuka, tanpa langganan atau masa percobaan.
+            </p>
+          </div>
+        </Reveal>
 
-      <div className="container relative max-w-5xl">
-        <div className="text-center max-w-2xl mx-auto mb-12">
-          <h2 className="text-3xl md:text-4xl font-bold font-display mb-4">
-            <span className="text-primary">
-              Gratis
-            </span>{" "}
-            untuk Semua
-          </h2>
-          <p className="text-muted-foreground text-lg">
-            Semua fitur utama gratis Rp 0 tanpa langganan, tanpa masa percobaan, dan tanpa watermark.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <div className="mt-12 grid grid-cols-1 lg:grid-cols-2 gap-8">
           {/* KIRI: Gratis + Donasi Saweria */}
           <div className="space-y-6">
-            <Card className="border-primary/50 shadow-xl shadow-primary/10 overflow-hidden">
-              <div className="h-2 w-full bg-primary" />
-              <CardHeader className="pt-6 text-center">
-                <div className="flex justify-center mb-3">
-                  <Badge className="px-4 py-1 gap-1.5 bg-primary text-primary-foreground border-0 shadow-lg">
-                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
-                    Semua Fitur Terbuka
-                  </Badge>
-                </div>
-                <div>
-                  <span className="text-4xl font-bold">Rp 0</span>
-                  <span className="text-muted-foreground text-sm ml-2">selamanya, tanpa syarat</span>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-2 max-w-md mx-auto pb-2">
-                {freeFeatures.map((feature) => (
-                  <div key={feature} className="flex items-center gap-3">
-                    <div className="p-0.5 rounded-full text-primary">
-                      <Check className="w-4 h-4" aria-hidden="true" />
+            <Reveal>
+              <Card className="border-primary overflow-hidden">
+                <CardHeader className="pt-6">
+                  <div>
+                    <Badge variant="secondary" className="gap-1.5 px-2.5 py-1">
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      Semua Fitur Terbuka
+                    </Badge>
+                  </div>
+                  <div className="pt-2">
+                    <span className="font-display text-4xl font-bold tabular-nums tracking-[-0.02em]">Rp 0</span>
+                    <span className="text-muted-foreground text-sm ml-2">selamanya, tanpa syarat</span>
+                  </div>
+                </CardHeader>
+                <CardContent className="space-y-2.5 max-w-md pb-6">
+                  {freeFeatures.map((feature) => (
+                    <div key={feature} className="flex items-start gap-3">
+                      <Check className="w-4 h-4 mt-1 text-primary shrink-0" aria-hidden="true" />
+                      <span className="text-sm leading-relaxed">{feature}</span>
                     </div>
-                    <span className="text-sm">{feature}</span>
-                  </div>
-                ))}
-              </CardContent>
-            </Card>
-
-            <Card className="border-border/50">
-              <CardContent className="pt-6 space-y-4">
-                <h3 className="text-lg font-bold font-display leading-snug">
-                  Gratis. Bukan trial.{" "}
-                  <span className="text-primary">Bukan freemium jebakan.</span>
-                </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Banyak builder CV mengunci unduhan PDF-mu di balik trial berbayar yang auto-perpanjang. Di sini tidak ada itu.
-                </p>
-                <ul className="space-y-2.5">
-                  {[
-                    "Rp 0 untuk semua fitur utama: builder, 4 template, unduh PDF tanpa watermark, cek kecocokan kata kunci.",
-                    "Tanpa kartu kredit, tanpa masa percobaan, tanpa akun.",
-                    "Data CV-mu tersimpan di browser-mu sendiri. Bukan di server kami, tidak dijual, tidak dipakai iklan.",
-                    "Kalau terbantu dan mau dukung pengembangnya: traktir kopi via Saweria. Opsional 100%, namamu tampil di leaderboard donatur.",
-                  ].map((point) => (
-                    <li key={point} className="flex items-start gap-3">
-                      <div className="p-0.5 rounded-full text-primary shrink-0 mt-0.5">
-                        <Check className="w-4 h-4" aria-hidden="true" />
-                      </div>
-                      <span className="text-sm leading-relaxed">{point}</span>
-                    </li>
                   ))}
-                </ul>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  Satu-satunya hal yang bisa berbiaya: kalau kamu mengaktifkan fitur AI dengan kunci API milikmu sendiri, dan itu dibayar langsung ke penyedia AI-nya, bukan ke kami. Belum punya kunci? Panduan kunci gratis ada di dalam, atau pakai mode demo dulu.
-                </p>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </Reveal>
 
-            <Card className="border-border/50">
-              <CardContent className="pt-6">
-                <div className="flex items-start gap-3 mb-4">
-                  <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
-                    <Heart className="w-5 h-5" aria-hidden="true" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-sm flex items-center gap-2">
-                      Dukung Pengembangan
-                      <Badge variant="secondary" className="text-[10px] px-1.5 py-0">Opsional</Badge>
-                    </h3>
-                    <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                      Kalau aplikasi ini membantumu, donasi sekecil apa pun berarti untuk biaya server dan pengembangan.
-                    </p>
-                  </div>
-                </div>
+            <Reveal delay={60}>
+              <Card>
+                <CardContent className="pt-6 space-y-4">
+                  <h3 className="font-display text-lg font-semibold leading-snug tracking-[-0.01em]">
+                    Gratis. Bukan trial.{" "}
+                    <span className="text-primary">Bukan freemium jebakan.</span>
+                  </h3>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    Banyak builder CV mengunci unduhan PDF-mu di balik trial berbayar yang auto-perpanjang. Di sini tidak ada itu.
+                  </p>
+                  <ul className="space-y-2.5">
+                    {[
+                      "Semua fitur utama terbuka: builder, 4 template, unduh PDF tanpa watermark, cek kecocokan kata kunci.",
+                      "Tidak perlu kartu kredit atau akun, dan tidak ada masa percobaan.",
+                      "Data CV-mu tersimpan di browser-mu sendiri. Bukan di server kami, tidak dijual, tidak dipakai iklan.",
+                      "Kalau terbantu dan mau mendukung pengembangnya, traktir kopi via Saweria. Donasi sepenuhnya opsional, dan namamu tampil di leaderboard donatur.",
+                    ].map((point) => (
+                      <li key={point} className="flex items-start gap-3">
+                        <Check className="w-4 h-4 mt-1 text-primary shrink-0" aria-hidden="true" />
+                        <span className="text-sm leading-relaxed">{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="text-sm text-muted-foreground leading-relaxed">
+                    Satu-satunya hal yang bisa berbiaya: kalau kamu mengaktifkan fitur AI dengan kunci API milikmu sendiri, dan itu dibayar langsung ke penyedia AI-nya, bukan ke kami. Belum punya kunci? Panduan kunci gratis ada di dalam, atau pakai mode demo dulu.
+                  </p>
+                </CardContent>
+              </Card>
+            </Reveal>
 
-                <DonationCard />
-              </CardContent>
-            </Card>
+            <Reveal delay={120}>
+              <Card>
+                <CardContent className="pt-6">
+                  <div className="flex items-start gap-3 mb-5">
+                    <div className="p-2 rounded-lg bg-secondary text-primary shrink-0">
+                      <Heart className="w-5 h-5" aria-hidden="true" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-semibold text-sm flex items-center gap-2">
+                        Dukung Pengembangan
+                        <Badge variant="secondary">Opsional</Badge>
+                      </h3>
+                      <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
+                        Kalau aplikasi ini membantumu, donasi sekecil apa pun berarti untuk biaya server dan pengembangan.
+                      </p>
+                    </div>
+                  </div>
+
+                  <DonationCard />
+                </CardContent>
+              </Card>
+            </Reveal>
           </div>
 
           {/* KANAN: Leaderboard Top Donatur */}
-          <Card className="border-border/50 h-fit lg:sticky lg:top-24">
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-amber-100 text-amber-600 shrink-0">
-                  <Trophy className="w-5 h-5" aria-hidden="true" />
+          <Reveal delay={80} className="h-fit lg:sticky lg:top-24">
+            <Card>
+              <CardHeader>
+                <div className="flex items-center gap-3">
+                  <div className="p-2 rounded-lg bg-secondary text-primary shrink-0">
+                    <Trophy className="w-5 h-5" aria-hidden="true" />
+                  </div>
+                  <div>
+                    <CardTitle className="text-lg">Top Donatur</CardTitle>
+                    <CardDescription>Terupdate otomatis dari Saweria</CardDescription>
+                  </div>
                 </div>
-                <div>
-                  <CardTitle className="text-lg flex items-center gap-2">
-                    Top Donatur
-                  </CardTitle>
-                  <CardDescription>Terupdate otomatis dari Saweria</CardDescription>
-                </div>
-              </div>
-            </CardHeader>
-            <CardContent>
-              {totalDonation > 0 && (
-                <div className="mb-4 p-3 rounded-xl bg-primary/5 border border-primary/20 text-center">
-                  <p className="text-2xl font-bold text-primary">
-                    {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(totalDonation)}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground">total donasi terkumpul</p>
-                </div>
-              )}
+              </CardHeader>
+              <CardContent>
+                {totalDonation > 0 && (
+                  <div className="mb-4 p-4 rounded-xl bg-secondary border border-border text-center">
+                    <p className="font-display text-2xl font-bold tabular-nums text-primary">
+                      {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(totalDonation)}
+                    </p>
+                    <p className="text-xs text-ink-secondary mt-0.5">total donasi terkumpul</p>
+                  </div>
+                )}
 
-              {loadingDonors ? (
-                <div className="space-y-2">
-                  {[...Array(4)].map((_, i) => (
-                    <div key={i} className="h-10 rounded-lg bg-muted animate-pulse" />
-                  ))}
-                </div>
-              ) : donors.length === 0 ? (
-                <div className="text-center py-8">
-                  <Trophy className="w-10 h-10 text-muted-foreground/30 mx-auto mb-2" aria-hidden="true" />
-                  <p className="text-sm text-muted-foreground">Belum ada donatur.</p>
-                  <p className="text-xs text-muted-foreground/70 mt-1">Jadilah yang pertama.</p>
-                </div>
-              ) : (
-                <ul className="space-y-2">
-                  {donors.map((d) => (
-                    <li
-                      key={d.rank}
-                      className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${d.rank === 1 ? "bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800" : "bg-muted/40 border-border/50"}`}
-                    >
-                      <span
-                        className={`w-7 h-7 flex items-center justify-center rounded-full text-sm font-bold shrink-0 border shadow-sm ${
-                          d.rank <= 3
-                            ? RANK_STYLES[d.rank - 1]
-                            : "bg-card border-border text-muted-foreground"
+                {loadingDonors ? (
+                  <div className="space-y-2">
+                    {[...Array(4)].map((_, i) => (
+                      <div key={i} className="h-10 rounded-lg bg-muted animate-pulse" />
+                    ))}
+                  </div>
+                ) : donors.length === 0 ? (
+                  <div className="text-center py-8">
+                    <Trophy className="w-10 h-10 text-muted-foreground mx-auto mb-2" aria-hidden="true" />
+                    <p className="text-sm text-muted-foreground">Belum ada donatur.</p>
+                    <p className="text-xs text-muted-foreground mt-1">Jadilah yang pertama.</p>
+                  </div>
+                ) : (
+                  <ul className="space-y-2">
+                    {donors.map((d) => (
+                      <li
+                        key={d.rank}
+                        className={`flex items-center gap-3 p-3 rounded-xl border transition-colors ${
+                          d.rank === 1 ? "bg-secondary border-[#90CAF9]" : "bg-white border-border"
                         }`}
                       >
-                        {d.rank}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold truncate">{d.name}</p>
-                      </div>
-                      {d.amount > 0 && (
-                        <span className="text-xs font-semibold text-primary shrink-0">
-                          {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(d.amount)}
+                        <span
+                          className={`w-7 h-7 flex items-center justify-center rounded-md font-display text-sm font-bold tabular-nums shrink-0 ${
+                            d.rank === 1 ? "bg-white text-primary border border-border" : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          {d.rank}
                         </span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              )}
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-sm truncate ${d.rank <= 3 ? "font-display font-bold" : "font-semibold"}`}>
+                            {d.name}
+                          </p>
+                        </div>
+                        {d.amount > 0 && (
+                          <span className="text-xs font-semibold tabular-nums text-primary shrink-0">
+                            {new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 }).format(d.amount)}
+                          </span>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
 
-              <p className="mt-4 text-[11px] text-muted-foreground text-center">
-                Berapa pun nilainya, sangat berharga. Terima kasih sudah ikut membangun LolosCV.
-              </p>
-            </CardContent>
-          </Card>
+                <p className="mt-4 text-xs text-muted-foreground text-center">
+                  Berapa pun nilainya, sangat berharga. Terima kasih sudah ikut membangun LolosCV.
+                </p>
+              </CardContent>
+            </Card>
+          </Reveal>
         </div>
       </div>
     </section>

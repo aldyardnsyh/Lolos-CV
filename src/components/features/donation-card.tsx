@@ -61,11 +61,11 @@ export function DonationCard({ compact = false, lang = "id", onDone }: DonationC
       <div
         role="group"
         aria-label={isEn ? "Choose donation method" : "Pilih metode donasi"}
-        className="relative grid grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1 mb-4"
+        className="relative grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted p-1 mb-4"
       >
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-card shadow-sm ring-1 ring-border transition-transform duration-300 ${
+          className={`pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-md bg-white shadow-card ring-1 ring-border transition-transform duration-300 ease-out ${
             flipped ? "translate-x-full" : "translate-x-0"
           }`}
         />
@@ -74,11 +74,11 @@ export function DonationCard({ compact = false, lang = "id", onDone }: DonationC
           onClick={() => pickMethod("saweria")}
           aria-pressed={!flipped}
           aria-controls="donation-face-saweria"
-          className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
-            !flipped ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+          className={`relative z-10 flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+            !flipped ? "text-ink" : "text-ink-secondary hover:text-ink"
           }`}
         >
-          <Heart className="w-3.5 h-3.5" />
+          <Heart className="w-3.5 h-3.5" aria-hidden="true" />
           Saweria
         </button>
         <button
@@ -86,11 +86,11 @@ export function DonationCard({ compact = false, lang = "id", onDone }: DonationC
           onClick={() => pickMethod("qris")}
           aria-pressed={flipped}
           aria-controls="donation-face-qris"
-          className={`relative z-10 flex items-center justify-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-semibold transition-colors ${
-            flipped ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+          className={`relative z-10 flex items-center justify-center gap-1.5 rounded-md px-2 py-1.5 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+            flipped ? "text-ink" : "text-ink-secondary hover:text-ink"
           }`}
         >
-          <QrCode className="w-3.5 h-3.5" />
+          <QrCode className="w-3.5 h-3.5" aria-hidden="true" />
           QRIS
         </button>
       </div>
@@ -107,7 +107,7 @@ export function DonationCard({ compact = false, lang = "id", onDone }: DonationC
           <div
             id="donation-face-saweria"
             aria-hidden={flipped}
-            className={`[grid-area:1/1] flex flex-col justify-center rounded-xl border border-border bg-card [backface-visibility:hidden] ${faceBase} ${
+            className={`[grid-area:1/1] flex flex-col justify-center rounded-xl border border-border bg-white [backface-visibility:hidden] ${faceBase} ${
               flipped ? "pointer-events-none" : ""
             }`}
           >
@@ -125,30 +125,30 @@ export function DonationCard({ compact = false, lang = "id", onDone }: DonationC
               target="_blank"
               rel="noopener noreferrer"
               tabIndex={flipped ? -1 : 0}
-              className="mt-4 flex items-center justify-center gap-2 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground shadow-lg shadow-primary/20 hover:opacity-90 transition-opacity"
+              className="mt-4 flex items-center justify-center gap-2 w-full rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:bg-[#1565C0] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <Heart className="w-4 h-4" />
+              <Heart className="w-4 h-4" aria-hidden="true" />
               {isEn ? "Open Saweria" : "Buka Saweria"}
-              <ExternalLink className="w-3.5 h-3.5 opacity-70" />
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
             </a>
 
             <div className="mt-3">
               <p className="text-[11px] font-medium text-muted-foreground mb-1">
                 {isEn ? "Saweria username" : "Username Saweria"}
               </p>
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-border px-2.5 py-1.5">
+              <div className="flex items-center justify-between gap-2 rounded-lg border border-border bg-white px-2.5 py-1.5">
                 <span className="text-xs font-medium truncate">{SAWERIA_USERNAME}</span>
                 <button
                   type="button"
                   onClick={handleCopy}
                   tabIndex={flipped ? -1 : 0}
-                  className="shrink-0 p-1 rounded-md hover:bg-accent transition-colors"
+                  className="shrink-0 p-1.5 rounded-md text-ink-secondary hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   aria-label={isEn ? "Copy Saweria link" : "Salin link Saweria"}
                 >
                   {copied ? (
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
+                    <CheckCircle2 className="w-3.5 h-3.5 text-success" aria-hidden="true" />
                   ) : (
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                   )}
                 </button>
               </div>
@@ -159,7 +159,7 @@ export function DonationCard({ compact = false, lang = "id", onDone }: DonationC
           <div
             id="donation-face-qris"
             aria-hidden={!flipped}
-            className={`[grid-area:1/1] flex flex-col justify-center rounded-xl border border-border bg-card [backface-visibility:hidden] [transform:rotateY(180deg)] ${faceBase} ${
+            className={`[grid-area:1/1] flex flex-col justify-center rounded-xl border border-border bg-white [backface-visibility:hidden] [transform:rotateY(180deg)] ${faceBase} ${
               flipped ? "" : "pointer-events-none"
             }`}
           >
@@ -176,33 +176,33 @@ export function DonationCard({ compact = false, lang = "id", onDone }: DonationC
               width={1024}
               height={1024}
               sizes={`${qrSize}px`}
-              className="mx-auto mt-2 h-auto rounded-lg bg-white p-1.5"
+              className="mx-auto mt-2 h-auto rounded-lg bg-white border border-border p-1.5"
               style={{ width: qrSize, height: qrSize }}
             />
-            <p className="mt-2 text-[11px] text-muted-foreground leading-relaxed text-center">
+            <p className="mt-2 text-[11px] text-ink-secondary leading-relaxed text-center">
               {isEn
                 ? "Scan with any QRIS-enabled banking or e-wallet app. Any amount, no minimum."
                 : "Scan pakai m-banking atau e-wallet yang mendukung QRIS. Nominal bebas, tanpa minimum."}
             </p>
-            <p className="mt-1.5 text-[11px] leading-relaxed text-center text-muted-foreground">
+            <p className="mt-1.5 text-[11px] leading-relaxed text-center text-ink-secondary">
               {isEn ? "Merchant name shown in your app: " : "Nama merchant di aplikasi pembayaranmu: "}
-              <span className="font-medium text-foreground">{QRIS_MERCHANT}</span>
+              <span className="font-medium text-ink">{QRIS_MERCHANT}</span>
             </p>
             <a
               href={QRIS_IMAGE}
               download="qris-bangun-resume-id.png"
               tabIndex={flipped ? 0 : -1}
               onClick={onDone}
-              className="mt-2 mx-auto flex items-center justify-center gap-1.5 text-[11px] font-medium text-primary hover:underline"
+              className="mt-2 mx-auto flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#1565C0] hover:underline underline-offset-4 rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <ExternalLink className="w-3 h-3" />
+              <ExternalLink className="w-3 h-3" aria-hidden="true" />
               {isEn ? "Download QRIS image" : "Unduh gambar QRIS"}
             </a>
           </div>
         </div>
       </div>
 
-      <p className="mt-3 text-[11px] text-muted-foreground leading-relaxed text-center">
+      <p className="mt-3 text-[11px] text-ink-secondary leading-relaxed text-center">
         {isEn
           ? `Saweria payments update the leaderboard automatically. QRIS payments are recorded manually (NMID ${QRIS_NMID}).`
           : `Donasi Saweria masuk leaderboard otomatis. Donasi QRIS dicatat manual oleh pengelola (NMID ${QRIS_NMID}).`}

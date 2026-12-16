@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { Search, Settings, FileText, BarChart3, ArrowDown } from "lucide-react"
+import { Reveal } from "@/components/ui/reveal"
 
 export const HOW_IT_WORKS_STEPS = [
   {
@@ -24,66 +24,53 @@ export const HOW_IT_WORKS_STEPS = [
   },
 ] as const
 
-const STEP_ICONS = [Settings, Search, FileText, BarChart3]
-
 export function HowItWorks() {
   return (
-    <section id="how-it-works" className="py-24 relative overflow-hidden">
-      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-primary/5 rounded-full pointer-events-none" />
+    <section id="how-it-works" className="bg-white py-20 md:py-28">
+      <div className="container">
+        <Reveal>
+          <div className="border-t border-border pt-4 max-w-3xl">
+            <div className="flex items-baseline gap-3">
+              <span className="font-display text-sm font-semibold tabular-nums text-[#1565C0]">02</span>
+              <h2 className="font-display text-3xl md:text-4xl font-bold tracking-[-0.02em] text-balance">
+                Cara Kerjanya Sederhana
+              </h2>
+            </div>
+            <p className="mt-3 max-w-[60ch] text-[17px] leading-relaxed text-ink-secondary">
+              4 langkah, dari lowongan sampai CV siap kirim.
+            </p>
+          </div>
+        </Reveal>
 
-      <div className="container relative">
-        <div className="text-center max-w-2xl mx-auto mb-16">
-          <h2 className="text-3xl md:text-4xl font-bold font-display mb-4">
-            Cara Kerjanya{" "}
-            <span className="text-primary">
-              Sederhana
-            </span>
-          </h2>
-          <p className="text-muted-foreground text-lg">
-            4 langkah, dari lowongan sampai CV siap kirim.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 relative">
-          {HOW_IT_WORKS_STEPS.map((step, index) => {
-            const StepIcon = STEP_ICONS[index]
-            return (
-              <div key={step.name} className="relative">
-                <div className="flex flex-col items-center text-center">
-                  <div className="p-4 rounded-2xl bg-primary text-primary-foreground shadow-xl mb-6 relative z-10">
-                    <StepIcon className="w-8 h-8" aria-hidden="true" />
-                  </div>
-
-                  {index < HOW_IT_WORKS_STEPS.length - 1 && (
-                    <div className="hidden md:block absolute top-8 left-[60%] w-[calc(100%-1rem)]" aria-hidden="true">
-                      <div className="border-t-2 border-dashed border-primary/30" />
-                      <ArrowDown className="w-4 h-4 text-primary/30 -mt-2.5 ml-auto rotate-[-90deg]" />
-                    </div>
-                  )}
-
-                  <h3 className="text-lg font-bold mb-2">
-                    {index + 1}. {step.name}
-                  </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed max-w-xs">
-                    {step.description}
-                  </p>
-                </div>
+        <div className="mt-12 grid grid-cols-1 md:grid-cols-4 gap-8 md:gap-6">
+          {HOW_IT_WORKS_STEPS.map((step, index) => (
+            <Reveal key={step.name} delay={index * 60}>
+              <div className="border-t border-border pt-5">
+                <p className="font-display text-3xl font-bold tabular-nums tracking-[-0.02em] text-primary">
+                  {String(index + 1).padStart(2, "0")}
+                </p>
+                <h3 className="mt-4 font-display text-lg font-semibold leading-snug tracking-[-0.01em] text-ink">
+                  {step.name}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                  {step.description}
+                </p>
               </div>
-            )
-          })}
+            </Reveal>
+          ))}
         </div>
 
-        <div className="mt-12 text-center">
-          <p className="text-sm text-muted-foreground">
+        <Reveal className="mt-12" delay={120}>
+          <p className="border-t border-border pt-6 text-sm text-muted-foreground">
             Ingin lihat struktur jadinya dulu?{" "}
             <Link
               href="/contoh-cv-ats"
-              className="font-medium text-primary underline-offset-4 hover:underline"
+              className="font-semibold text-[#1565C0] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
             >
               Lihat contoh CV siap salin
             </Link>
           </p>
-        </div>
+        </Reveal>
       </div>
     </section>
   )

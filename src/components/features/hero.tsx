@@ -2,9 +2,9 @@
 
 import type { MouseEvent } from "react"
 import Link from "next/link"
-import { ArrowRight, Play, FileText, Target, TrendingUp } from "lucide-react"
+import { ArrowRight, Play } from "lucide-react"
 import { Button, buttonVariants } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
+import { TemplateFan } from "@/components/features/template-fan"
 import { cn } from "@/lib/utils"
 
 export function Hero() {
@@ -23,83 +23,56 @@ export function Hero() {
   }
 
   return (
-    <section id="hero" className="relative min-h-screen flex items-center pt-20 pb-12 overflow-hidden">
-      <div className="absolute inset-0 bg-primary/5 pointer-events-none" />
-      <div className="absolute top-1/4 -left-32 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 -right-32 w-96 h-96 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
+    <section id="hero" className="overflow-hidden bg-white pt-28 pb-20 md:pt-32 md:pb-24">
+      <div className="container">
+        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-10">
+          <div className="lg:col-span-7">
+            <h1 className="hero-in hero-in-1 font-display text-[clamp(2.5rem,4.8vw,3.75rem)] font-extrabold leading-[1.04] tracking-[-0.035em] text-balance">
+              Buat CV ATS Gratis,{" "}
+              <span className="block text-primary">Sesuai Lowongan.</span>
+            </h1>
 
-      <div className="container relative">
-        <div className="max-w-4xl mx-auto text-center">
-          <div className="flex justify-center mb-6">
-            <Badge variant="secondary" className="px-4 py-1.5 text-sm">
-              Gratis Rp 0 · Tanpa Akun · Tanpa Watermark
-            </Badge>
+            <p className="hero-in hero-in-2 mt-6 max-w-[54ch] text-lg leading-relaxed text-ink-secondary">
+              Tempel link lowongan dari LinkedIn, JobStreet, atau Glints. LolosCV membaca persyaratannya,
+              menandai kata kunci yang belum ada, lalu menyusun CV satu kolom yang terbaca mesin ATS.
+            </p>
+
+            <div className="hero-in hero-in-3 mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Link
+                href="/#builder"
+                onClick={handleBuilderClick}
+                className={cn(buttonVariants({ size: "xl" }), "w-full gap-2 text-base sm:w-auto")}
+              >
+                Buat CV ATS Gratis
+                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+              </Link>
+              <Button
+                size="xl"
+                variant="outline"
+                className="w-full gap-2 text-base sm:w-auto"
+                onClick={() => {
+                  scrollTo("builder")
+                  window.dispatchEvent(new CustomEvent("demo_generate"))
+                }}
+              >
+                <Play className="h-4 w-4" aria-hidden="true" />
+                Coba Mode Demo
+              </Button>
+            </div>
+
+            <p className="hero-in hero-in-4 mt-6 max-w-[52ch] text-sm text-muted-foreground">
+              Tanpa daftar akun. AI opsional.{" "}
+              <Link
+                href="/contoh-cv-ats"
+                className="rounded-sm font-semibold text-[#1565C0] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+              >
+                Lihat contoh CV siap salin
+              </Link>
+            </p>
           </div>
 
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-bold font-display leading-tight mb-6">
-            CV Ramah ATS,{" "}
-            <span className="block text-primary">
-              Siap Kirim, Gratis Rp 0
-            </span>
-          </h1>
-
-          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-8 leading-relaxed">
-            Tempel link lowongan dari LinkedIn, JobStreet, atau Glints, lalu susun CV yang menjawab persyaratannya.
-            Pilih template satu kolom, cek kecocokan kata kunci, dan unduh PDF tanpa watermark.
-          </p>
-
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 mb-5">
-            <Link
-              href="/#builder"
-              onClick={handleBuilderClick}
-              className={cn(buttonVariants({ size: "xl" }), "w-full sm:w-auto gap-2 text-base")}
-            >
-              Buat CV Gratis Sekarang
-              <ArrowRight className="w-5 h-5" aria-hidden="true" />
-            </Link>
-            <Button
-              size="xl"
-              variant="outline"
-              className="w-full sm:w-auto gap-2 text-base"
-              onClick={() => {
-                scrollTo("builder")
-                window.dispatchEvent(new CustomEvent("demo_generate"))
-              }}
-            >
-              <Play className="w-4 h-4" aria-hidden="true" />
-              Coba Mode Demo
-            </Button>
-          </div>
-
-          <p className="text-sm text-muted-foreground mb-2">
-            Tanpa daftar akun. Fitur AI opsional, atau langsung coba mode demo gratis.
-          </p>
-          <p className="text-sm text-muted-foreground mb-12">
-            Butuh referensi isi?{" "}
-            <Link
-              href="/contoh-cv-ats"
-              className="font-medium text-primary underline-offset-4 hover:underline"
-            >
-              Lihat contoh CV siap salin
-            </Link>
-          </p>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 max-w-2xl mx-auto">
-            {[
-              { icon: FileText, label: "CV Sesuai Lowongan", desc: "Bukan template kosong" },
-              { icon: Target, label: "Analisis Otomatis", desc: "Poin penting terdeteksi" },
-              { icon: TrendingUp, label: "Cek Kecocokan", desc: "Fokus pada yang diminta HRD" },
-            ].map((item) => (
-              <div key={item.label} className="flex items-start gap-3 p-4 rounded-2xl bg-card/50 backdrop-blur-sm border border-border/50">
-                <div className="p-2.5 rounded-xl bg-primary/10 text-primary shrink-0">
-                  <item.icon className="w-5 h-5" aria-hidden="true" />
-                </div>
-                <div className="text-left">
-                  <p className="font-semibold text-sm">{item.label}</p>
-                  <p className="text-xs text-muted-foreground">{item.desc}</p>
-                </div>
-              </div>
-            ))}
+          <div className="hero-in hero-in-4 lg:col-span-5">
+            <TemplateFan />
           </div>
         </div>
       </div>

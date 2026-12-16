@@ -1,4 +1,4 @@
-import type { Metadata } from "next"
+﻿import type { Metadata } from "next"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
 import { Hero } from "@/components/features/hero"
@@ -63,12 +63,14 @@ const homeJsonLd = {
 // (CLS) dan konten utama tetap prioritas render (docs/seo-plan-2026-11.md S2).
 function SectionSkeleton({ height = "h-72" }: { height?: string }) {
   return (
-    <div className="py-24" aria-hidden="true">
-      <div className="container max-w-4xl space-y-6">
-        <div className="mx-auto h-12 w-12 animate-pulse rounded-2xl bg-muted" />
-        <div className="mx-auto h-8 w-64 animate-pulse rounded-lg bg-muted" />
-        <div className="mx-auto h-4 w-80 animate-pulse rounded bg-muted" />
-        <div className={cn("w-full animate-pulse rounded-2xl border border-border/50 bg-muted/40", height)} />
+    <div className="py-20 md:py-28" aria-hidden="true">
+      <div className="container">
+        <div className="max-w-3xl border-t border-border pt-4">
+          <div className="h-4 w-10 animate-pulse rounded bg-muted" />
+          <div className="mt-4 h-9 w-72 animate-pulse rounded-lg bg-muted" />
+          <div className="mt-4 h-4 w-full max-w-xl animate-pulse rounded bg-muted" />
+        </div>
+        <div className={cn("mt-10 w-full animate-pulse rounded-xl border border-border bg-muted", height)} />
       </div>
     </div>
   )
