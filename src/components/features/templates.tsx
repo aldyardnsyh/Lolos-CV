@@ -13,7 +13,7 @@ const templates = [
   {
     name: "ATS + Foto",
     key: "professional",
-    description: "Struktur satu kolom yang sama, dengan slot pas foto 2x3 di kiri atas untuk lowongan yang memintanya.",
+    description: "Struktur satu kolom yang sama, dengan slot pas foto 3x4 di kiri atas untuk lowongan yang memintanya.",
   },
   {
     name: "Creative",

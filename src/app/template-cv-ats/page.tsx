@@ -1,4 +1,4 @@
-﻿import type { Metadata } from "next"
+import type { Metadata } from "next"
 import Link from "next/link"
 import { Navbar } from "@/components/layout/navbar"
 import { Footer } from "@/components/layout/footer"
@@ -45,7 +45,7 @@ const templates: TemplateGuide[] = [
     slug: "ats-foto",
     key: "professional",
     name: "ATS + Foto",
-    desc: "Satu kolom ramah ATS dengan slot pas foto 2x3 di pojok kiri atas.",
+    desc: "Satu kolom ramah ATS dengan slot pas foto 3x4 di pojok kiri atas.",
     kapan:
       "Banyak perusahaan dan instansi di Indonesia meminta pas foto di CV. Kalau lowongannya menyebut foto, pakai template ini tanpa mengorbankan keterbacaan mesin.",
     kelebihan: [
@@ -126,7 +126,7 @@ const structuredData = {
 
 const quickPick = [
   { situasi: "Lamar ke BUMN, bank, atau korporat besar", pilih: "ATS Classic" },
-  { situasi: "Lowongan minta pas foto 2x3", pilih: "ATS + Foto" },
+  { situasi: "Lowongan minta pas foto 3x4", pilih: "ATS + Foto" },
   { situasi: "Agensi kreatif atau portofolio visual", pilih: "Creative" },
   { situasi: "Startup dan perusahaan teknologi", pilih: "Modern Minimal" },
 ]
