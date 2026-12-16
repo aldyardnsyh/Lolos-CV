@@ -3,10 +3,10 @@
 import { useState, useCallback, useRef, useEffect } from "react"
 
 import {
-  FileText, Plus, Trash2, Download, Sparkles, Loader2, Eye, Edit3,
+  FileText, Plus, Trash2, Download, PenLine, Loader2, Eye, Edit3,
   ChevronDown, ChevronUp, User, Users, Briefcase, GraduationCap, Wrench,
-  Globe, Award, Languages, CheckCircle2, AlertCircle, Upload, Wand2,
-  EyeOff, RotateCcw, ArrowUp, ArrowDown, AlertTriangle, Heart, X,
+  Globe, Award, Languages, CheckCircle2, AlertCircle, Upload, FilePlus2,
+  EyeOff, RotateCcw, ArrowUp, ArrowDown, AlertTriangle, Heart, X, Lightbulb,
   LayoutTemplate, Type, ALargeSmall, FlaskConical, Save, FolderOpen,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
@@ -224,7 +224,7 @@ function eduMeta(edu: ResumeEducation, lang: "id" | "en" = "en"): string {
 
 function createEmptyResume(): ResumeData {
   return {
-    personalInfo: { fullName: "", email: "", phone: "", location: "", linkedin: "", portfolio: "" },
+    personalInfo: { fullName: "", email: "", phone: "", location: "", linkedin: "", portfolio: "", github: "" },
     summary: "",
     experiences: [],
     organizations: [],
@@ -326,16 +326,16 @@ const A4_CONTENT_PX = 1047
 function ItemMoveButtons({ onUp, onDown, upDisabled, downDisabled, label }: { onUp: () => void; onDown: () => void; upDisabled: boolean; downDisabled: boolean; label: string }) {
   return (
     <div className="flex items-center gap-1 shrink-0">
-      <button onClick={onUp} disabled={upDisabled} title="Pindah ke atas" aria-label={`Pindah ${label} ke atas`} className="p-2.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:pointer-events-none"><ArrowUp className="w-4 h-4" /></button>
-      <button onClick={onDown} disabled={downDisabled} title="Pindah ke bawah" aria-label={`Pindah ${label} ke bawah`} className="p-2.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:pointer-events-none"><ArrowDown className="w-4 h-4" /></button>
+      <button type="button" onClick={onUp} disabled={upDisabled} title="Pindah ke atas" aria-label={`Pindah ${label} ke atas`} className="p-2.5 rounded-md text-ink-secondary hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 disabled:pointer-events-none"><ArrowUp className="w-4 h-4" aria-hidden="true" /></button>
+      <button type="button" onClick={onDown} disabled={downDisabled} title="Pindah ke bawah" aria-label={`Pindah ${label} ke bawah`} className="p-2.5 rounded-md text-ink-secondary hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 disabled:pointer-events-none"><ArrowDown className="w-4 h-4" aria-hidden="true" /></button>
     </div>
   )
 }
 
 function SectionCard({
-  title, icon: Icon, color, children, defaultOpen = true, open: openProp, onOpenChange,
+  title, icon: Icon, children, defaultOpen = true, open: openProp, onOpenChange,
 }: {
-  title: string; icon: any; color: string; children: React.ReactNode; defaultOpen?: boolean
+  title: string; icon: any; children: React.ReactNode; defaultOpen?: boolean
   open?: boolean; onOpenChange?: (open: boolean) => void
 }) {
   const [internalOpen, setInternalOpen] = useState(defaultOpen)
@@ -348,17 +348,18 @@ function SectionCard({
     }
   }
   return (
-    <Card className="border-border/50">
+    <Card>
       <button
+        type="button"
         onClick={() => setOpen(!open)}
         aria-expanded={open}
-        className="w-full flex items-center justify-between p-4 hover:bg-accent/50 transition-colors rounded-t-2xl"
+        className="w-full flex items-center justify-between p-4 rounded-t-xl hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
       >
         <div className="flex items-center gap-3">
-          <div className={cn("p-2 rounded-lg text-white", color)}><Icon className="w-4 h-4" /></div>
-          <span className="font-semibold text-sm">{title}</span>
+          <div className="p-2 rounded-lg bg-secondary text-primary border border-border shrink-0"><Icon className="w-4 h-4" aria-hidden="true" /></div>
+          <span className="font-display font-semibold text-sm text-ink">{title}</span>
         </div>
-        {open ? <ChevronUp className="w-4 h-4 text-muted-foreground" /> : <ChevronDown className="w-4 h-4 text-muted-foreground" />}
+        {open ? <ChevronUp className="w-4 h-4 text-ink-secondary" aria-hidden="true" /> : <ChevronDown className="w-4 h-4 text-ink-secondary" aria-hidden="true" />}
       </button>
       <div className={cn(
         "grid transition-all duration-300 ease-in-out",
@@ -550,10 +551,19 @@ export function ResumeBuilder() {
       const t = (e as CustomEvent<{ template?: unknown }>).detail?.template
       if (typeof t === "string" && t in templateStyles) {
         setSelectedTemplate(t as ResumeTemplate)
+        const url = new URL(window.location.href)
+        url.searchParams.set("template", t)
+        url.hash = "builder"
+        window.history.replaceState(null, "", url)
       }
       document.getElementById("builder")?.scrollIntoView({ behavior: "smooth" })
     }
     window.addEventListener("use_template", handleUseTemplate)
+
+    const requestedTemplate = new URLSearchParams(window.location.search).get("template")
+    if (requestedTemplate && requestedTemplate in templateStyles) {
+      setSelectedTemplate(requestedTemplate as ResumeTemplate)
+    }
 
     return () => {
       window.removeEventListener("resume_data_updated", handleResumeUpdate)
@@ -612,7 +622,9 @@ export function ResumeBuilder() {
     autosaveTimerRef.current = setTimeout(() => {
       autosaveTimerRef.current = null
       const ok = safeLocalSet("resume_data", JSON.stringify(autosaveDataRef.current))
-      if (!ok) {
+      if (ok) {
+        window.dispatchEvent(new Event("resume_data_saved"))
+      } else {
         // Kuota localStorage penuh (biasanya karena foto base64) → autosave
         // gagal senyap. Beri tahu user, tapi jangan spam toast per ketikan.
         const now = Date.now()
@@ -1300,6 +1312,8 @@ export function ResumeBuilder() {
   // T7: hapus semua data milik LolosCV dari localStorage + reset state.
   const handleWipeAllData = () => {
     clearAppStorage()
+    window.dispatchEvent(new Event("resume_data_saved"))
+    window.dispatchEvent(new Event("job_analysis_updated"))
     setShowWipeConfirm(false)
     setResume(createEmptyResume())
     setPreGenerate(null)
@@ -1327,58 +1341,59 @@ export function ResumeBuilder() {
   const pal = ACCENT_PALETTES[accentIdx] ?? ACCENT_PALETTES[0]
 
   return (
-    <section id="builder" className="py-24 relative">
+    <section id="builder" className="bg-white py-20 md:py-28">
       {toast.show && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-20 right-4 z-[100] flex items-start gap-3 pl-3 pr-5 py-3 rounded-2xl shadow-2xl border border-border bg-card text-card-foreground max-w-sm animate-[toast-in_.3s_ease-out]"
+          className="fixed top-20 right-4 z-[100] flex items-start gap-3 pl-3 pr-5 py-3 rounded-xl border border-border bg-white text-ink shadow-lift max-w-sm animate-[toast-in_220ms_ease-out]"
         >
           <div className={cn(
-            "p-2 rounded-xl text-white shrink-0 shadow",
-            toast.type === "success" ? "bg-emerald-500" : "bg-red-500"
+            "p-2 rounded-lg text-white shrink-0",
+            toast.type === "success" ? "bg-success" : "bg-danger"
           )}>
-            {toast.type === "success" ? <CheckCircle2 className="w-4 h-4" /> : <AlertCircle className="w-4 h-4" />}
+            {toast.type === "success" ? <CheckCircle2 className="w-4 h-4" aria-hidden="true" /> : <AlertCircle className="w-4 h-4" aria-hidden="true" />}
           </div>
           <div className="min-w-0">
-            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+            <p className="text-xs font-semibold text-ink">
               {toast.type === "success"
                 ? (resumeLang === "en" ? "Success" : "Berhasil")
                 : (resumeLang === "en" ? "Failed" : "Gagal")}
             </p>
-            <p className="text-sm font-medium leading-snug mt-0.5">{toast.message}</p>
+            <p className="text-sm leading-snug mt-0.5 text-ink-secondary">{toast.message}</p>
           </div>
         </div>
       )}
 
       {showGenerateConfirm && (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-[overlay-in_.2s_ease-out]"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0F1E36]/60 p-4 animate-[overlay-in_180ms_ease-out]"
           onClick={() => setShowGenerateConfirm(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6 animate-[modal-in_.25s_ease-out]"
+            className="relative w-full max-w-md rounded-xl bg-white border border-border shadow-lift p-6 animate-[modal-in_200ms_ease-out]"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label={resumeLang === "en" ? "Replace entire CV?" : "Ganti seluruh isi CV?"}
           >
             <button
+              type="button"
               onClick={() => setShowGenerateConfirm(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="absolute top-4 right-4 p-2 rounded-lg text-ink-secondary hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Batal"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
             <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/40 text-amber-600 shrink-0">
-                <AlertTriangle className="w-5 h-5" />
+              <div className="p-2.5 rounded-lg bg-warning-bg text-warning-text border border-warning-border shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-bold">
+                <h3 className="font-display font-semibold text-ink">
                   {resumeLang === "en" ? "Replace entire CV?" : "Ganti seluruh isi CV?"}
                 </h3>
-                <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                <p className="text-sm text-ink-secondary mt-1 leading-relaxed">
                   {resumeLang === "en"
                     ? "Generate will overwrite everything you filled in. Your current data is backed up automatically and can be undone."
                     : "Generate akan menimpa semua data yang sudah kamu isi. Data saat ini dibackup otomatis dan bisa diurungkan."}
@@ -1390,7 +1405,7 @@ export function ResumeBuilder() {
                 {resumeLang === "en" ? "Cancel" : "Batal"}
               </Button>
               <Button ref={generateConfirmActionRef} className="flex-1 gap-2" onClick={confirmGenerate} disabled={generatingSample}>
-                <Wand2 className="w-4 h-4" />
+                <FilePlus2 className="w-4 h-4" aria-hidden="true" />
                 {resumeLang === "en" ? "Generate & Replace" : "Generate & Ganti"}
               </Button>
             </div>
@@ -1400,37 +1415,38 @@ export function ResumeBuilder() {
 
       {showSupportPrompt && (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-[overlay-in_.2s_ease-out]"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0F1E36]/60 p-4 animate-[overlay-in_180ms_ease-out]"
           onClick={closeSupportPrompt}
         >
           <div
             ref={supportPromptActionRef}
             tabIndex={-1}
-            className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-2xl bg-card border border-border shadow-2xl p-6 text-center focus:outline-none"
+            className="relative w-full max-w-md max-h-[90dvh] overflow-y-auto rounded-xl bg-white border border-border shadow-lift p-6 text-center focus:outline-none"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label={resumeLang === "en" ? "A message for you" : "Pesan untukmu"}
           >
             <button
+              type="button"
               onClick={closeSupportPrompt}
-              className="absolute top-4 right-4 p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="absolute top-4 right-4 p-2 rounded-lg text-ink-secondary hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Tutup"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
             <div className="flex justify-center mb-3">
-              <div className="p-3 rounded-2xl bg-primary/10 text-primary">
-                <Heart className="w-6 h-6" />
+              <div className="p-3 rounded-lg bg-secondary text-primary border border-border">
+                <Heart className="w-6 h-6" aria-hidden="true" />
               </div>
             </div>
-            <h3 className="font-bold text-lg">
+            <h3 className="font-display font-semibold text-lg text-ink">
               {fillSupportMessage({ ...supportMessage, body: supportMessage.title }, resume.personalInfo.fullName)}
             </h3>
-            <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
+            <p className="text-sm text-ink-secondary mt-2 leading-relaxed">
               {fillSupportMessage(supportMessage, resume.personalInfo.fullName)}
             </p>
-            <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
+            <p className="text-xs text-ink-secondary mt-3 leading-relaxed">
               {firstNameOf(resume.personalInfo.fullName)
                 ? `Kalau LolosCV membantu, ${firstNameOf(resume.personalInfo.fullName)} boleh dukung pengembangnya. Sepenuhnya opsional, dan CV-mu tetap gratis tanpa syarat.`
                 : "Kalau LolosCV membantu, kamu boleh dukung pengembangnya. Sepenuhnya opsional, dan CV-mu tetap gratis tanpa syarat."}
@@ -1451,30 +1467,31 @@ export function ResumeBuilder() {
 
       {showPlaceholderWarning && (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-[overlay-in_.2s_ease-out]"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0F1E36]/60 p-4 animate-[overlay-in_180ms_ease-out]"
           onClick={() => setShowPlaceholderWarning(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6 animate-[modal-in_.25s_ease-out]"
+            className="relative w-full max-w-md rounded-xl bg-white border border-border shadow-lift p-6 animate-[modal-in_200ms_ease-out]"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="CV kamu masih berisi data contoh"
           >
             <button
+              type="button"
               onClick={() => setShowPlaceholderWarning(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="absolute top-4 right-4 p-2 rounded-lg text-ink-secondary hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Tutup"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
             <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/40 text-amber-600 shrink-0">
-                <AlertTriangle className="w-5 h-5" />
+              <div className="p-2.5 rounded-lg bg-warning-bg text-warning-text border border-warning-border shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-bold">CV kamu masih berisi data contoh</h3>
-                <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                <h3 className="font-display font-semibold text-ink">CV kamu masih berisi data contoh</h3>
+                <p className="text-sm text-ink-secondary mt-1 leading-relaxed">
                   Nama perusahaan, email, atau foto di CV ini masih data demo. Rekruter langsung menolak CV dengan data contoh. Ganti dulu dengan data aslimu.
                 </p>
               </div>
@@ -1515,30 +1532,31 @@ export function ResumeBuilder() {
 
       {showWipeConfirm && (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-[overlay-in_.2s_ease-out]"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0F1E36]/60 p-4 animate-[overlay-in_180ms_ease-out]"
           onClick={() => setShowWipeConfirm(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6 animate-[modal-in_.25s_ease-out]"
+            className="relative w-full max-w-md rounded-xl bg-white border border-border shadow-lift p-6 animate-[modal-in_200ms_ease-out]"
             onClick={(e) => e.stopPropagation()}
             role="dialog"
             aria-modal="true"
             aria-label="Hapus semua data CV dari browser ini?"
           >
             <button
+              type="button"
               onClick={() => setShowWipeConfirm(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="absolute top-4 right-4 p-2 rounded-lg text-ink-secondary hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Batal"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
             <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-xl bg-red-100 dark:bg-red-950/40 text-red-600 shrink-0">
-                <AlertTriangle className="w-5 h-5" />
+              <div className="p-2.5 rounded-lg bg-danger-bg text-danger-text border border-danger-border shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-bold">Hapus semua data CV dari browser ini?</h3>
-                <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                <h3 className="font-display font-semibold text-ink">Hapus semua data CV dari browser ini?</h3>
+                <p className="text-sm text-ink-secondary mt-1 leading-relaxed">
                   Semua isi CV, pengaturan, dan konfigurasi API akan dihapus permanen dari penyimpanan browser ini. Kalau belum punya cadangan, simpan dulu datanya ke file.
                 </p>
               </div>
@@ -1555,127 +1573,133 @@ export function ResumeBuilder() {
         </div>
       )}
 
-      <div className="absolute inset-0 bg-primary/5 pointer-events-none" />
       <div className="container relative">
-        <div className="text-center mb-10">
-          <div className="flex justify-center mb-4">
-            <div className="p-4 rounded-2xl bg-primary text-white shadow-xl">
-              <FileText className="w-8 h-8" />
-            </div>
+        <div className="border-t border-border pt-4 mb-10 max-w-3xl">
+          <div className="flex items-baseline gap-3">
+            <span className="font-display text-sm font-semibold tabular-nums text-[#1565C0]">06</span>
+            <h2 className="font-display text-3xl md:text-4xl font-bold tracking-[-0.02em] text-balance">
+              Editor CV ATS
+            </h2>
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold font-display mb-4">
-            Editor{" "}
-            <span className="text-primary">
-              CV ATS
-            </span>
-          </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+          <p className="mt-3 max-w-[62ch] text-[17px] leading-relaxed text-ink-secondary">
             Isi data diri, pengalaman, dan keahlian, atau impor CV lama untuk langsung diedit dengan preview real-time.
           </p>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 pb-24 lg:pb-0">
           <div className="lg:col-span-2 space-y-6">
-            <h3 className="text-lg font-bold px-1">{preview ? "Preview CV" : "Edit CV"}</h3>
+            <h3 className="text-lg font-display font-semibold px-1 text-ink">{preview ? "Preview CV" : "Edit CV"}</h3>
             {/* T8/T10b: chip autosave + progress pengisian. Posisi di atas form
                 supaya terlihat di mobile sebelum user scroll jauh. */}
             <div className="flex flex-wrap items-center gap-2 px-1 print:hidden">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                <CheckCircle2 className="w-3.5 h-3.5" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-bg px-3 py-1.5 text-xs font-medium text-success-text">
+                <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 Tersimpan otomatis di browser ini
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium text-ink-secondary">
                 {filledSections}/8 bagian terisi
               </span>
             </div>
-            <div className="sticky top-16 z-30 -mx-1 px-2 py-2 bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80 rounded-xl border border-border/50 shadow-sm">
+            <div className="sticky top-16 z-30 -mx-1 px-2 py-2 bg-white rounded-xl border border-border shadow-card">
             <div className="flex items-center gap-2 flex-wrap">
                 <Button variant="outline" size="sm" onClick={togglePreview} className="gap-2">
-                  {preview ? <Edit3 className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  {preview ? <Edit3 className="w-4 h-4" aria-hidden="true" /> : <Eye className="w-4 h-4" aria-hidden="true" />}
                   {preview ? "Edit" : "Preview"}
                 </Button>
-                <div className="flex items-center gap-1 rounded-lg border p-1 bg-background">
+                <div className="flex items-center gap-1 rounded-lg border border-border bg-muted p-1">
                   <button
+                    type="button"
                     onClick={() => handleToggleLanguage("id")}
                     disabled={translating || resumeLang === "id"}
                     title="Terjemahkan ke Bahasa Indonesia"
+                    aria-pressed={resumeLang === "id"}
                     className={cn(
-                      "px-3 py-2 min-h-[40px] rounded-md text-xs font-medium flex items-center justify-center gap-1.5 transition-colors",
-                      resumeLang === "id" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                      "px-3 py-2 min-h-[40px] rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      resumeLang === "id" ? "bg-white text-ink shadow-card" : "text-ink-secondary hover:text-ink"
                     )}
                   >
-                    {translating && resumeLang !== "id" && <Loader2 className="w-3 h-3 animate-spin" />}
+                    {translating && resumeLang !== "id" && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
                     ID
                   </button>
                   <button
+                    type="button"
                     onClick={() => handleToggleLanguage("en")}
                     disabled={translating || resumeLang === "en"}
                     title="Translate to English"
+                    aria-pressed={resumeLang === "en"}
                     className={cn(
-                      "px-3 py-2 min-h-[40px] rounded-md text-xs font-medium flex items-center justify-center gap-1.5 transition-colors",
-                      resumeLang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                      "px-3 py-2 min-h-[40px] rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      resumeLang === "en" ? "bg-white text-ink shadow-card" : "text-ink-secondary hover:text-ink"
                     )}
                   >
-                    {translating && resumeLang !== "en" && <Loader2 className="w-3 h-3 animate-spin" />}
+                    {translating && resumeLang !== "en" && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
                     EN
                   </button>
                 </div>
                 <div className="w-px h-6 bg-border hidden sm:block" aria-hidden />
               <div className="relative flex items-center">
-                <LayoutTemplate className="w-3.5 h-3.5 absolute left-2 text-muted-foreground pointer-events-none" />
+                <LayoutTemplate className="w-3.5 h-3.5 absolute left-2 text-ink-secondary pointer-events-none" aria-hidden="true" />
                 <select
                   value={selectedTemplate}
-                  onChange={(e) => setSelectedTemplate(e.target.value as ResumeTemplate)}
+                  onChange={(e) => {
+                    const next = e.target.value as ResumeTemplate
+                    setSelectedTemplate(next)
+                    const url = new URL(window.location.href)
+                    url.searchParams.set("template", next)
+                    window.history.replaceState(null, "", url)
+                  }}
                   title={resumeLang === "en" ? "Template" : "Template"}
                   aria-label="Template"
-                  className="text-xs font-medium border border-border rounded-lg pl-8 pr-7 py-2 min-h-[40px] bg-background hover:border-primary/50 focus:border-primary transition-colors cursor-pointer max-w-[150px] appearance-none"
+                  className="text-xs font-medium border border-input rounded-lg pl-8 pr-7 py-2 min-h-[40px] bg-white hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer max-w-[150px] appearance-none"
                 >
                   {(Object.entries(templateStyles) as [ResumeTemplate, TemplateStyle][]).map(([key, t]) => (
                     <option key={key} value={key}>{t.name}</option>
                   ))}
                 </select>
-                <ChevronDown className="w-3.5 h-3.5 absolute right-2 text-muted-foreground pointer-events-none" />
+                <ChevronDown className="w-3.5 h-3.5 absolute right-2 text-ink-secondary pointer-events-none" aria-hidden="true" />
               </div>
               <div className="relative flex items-center">
-                <Type className="w-3.5 h-3.5 absolute left-2 text-muted-foreground pointer-events-none" />
+                <Type className="w-3.5 h-3.5 absolute left-2 text-ink-secondary pointer-events-none" aria-hidden="true" />
                 <select
                   value={cvFont}
                   onChange={(e) => setCvFont(e.target.value as CvFont)}
                   title={resumeLang === "en" ? "Font" : "Font"}
                   aria-label="Font"
-                  className="text-xs font-medium border border-border rounded-lg pl-8 pr-7 py-2 min-h-[40px] bg-background hover:border-primary/50 focus:border-primary transition-colors cursor-pointer max-w-[130px] appearance-none"
+                  className="text-xs font-medium border border-input rounded-lg pl-8 pr-7 py-2 min-h-[40px] bg-white hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer max-w-[130px] appearance-none"
                 >
                   {(Object.keys(FONT_STACKS) as CvFont[]).map((f) => (
                     <option key={f} value={f}>{resumeLang === "en" ? FONT_LABELS_EN[f] : FONT_LABELS_ID[f]}</option>
                   ))}
                 </select>
-                <ChevronDown className="w-3.5 h-3.5 absolute right-2 text-muted-foreground pointer-events-none" />
+                <ChevronDown className="w-3.5 h-3.5 absolute right-2 text-ink-secondary pointer-events-none" aria-hidden="true" />
               </div>
               <div className="relative flex items-center">
-                <ALargeSmall className="w-3.5 h-3.5 absolute left-2 text-muted-foreground pointer-events-none" />
+                <ALargeSmall className="w-3.5 h-3.5 absolute left-2 text-ink-secondary pointer-events-none" aria-hidden="true" />
                 <select
                   value={cvSize}
                   onChange={(e) => setCvSize(e.target.value as CvFontSize)}
                   title={resumeLang === "en" ? "Size" : "Ukuran"}
                   aria-label="Size"
-                  className="text-xs font-medium border border-border rounded-lg pl-8 pr-7 py-2 min-h-[40px] bg-background hover:border-primary/50 focus:border-primary transition-colors cursor-pointer appearance-none"
+                  className="text-xs font-medium border border-input rounded-lg pl-8 pr-7 py-2 min-h-[40px] bg-white hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer appearance-none"
                 >
                   {(Object.keys(FONT_SCALE) as CvFontSize[]).map((s) => (
                     <option key={s} value={s}>{resumeLang === "en" ? SIZE_LABELS_EN[s] : SIZE_LABELS_ID[s]}</option>
                   ))}
                 </select>
-                <ChevronDown className="w-3.5 h-3.5 absolute right-2 text-muted-foreground pointer-events-none" />
+                <ChevronDown className="w-3.5 h-3.5 absolute right-2 text-ink-secondary pointer-events-none" aria-hidden="true" />
               </div>
               {(selectedTemplate === "creative" || selectedTemplate === "modern") && (
                 <div className="flex items-center gap-1" title={resumeLang === "en" ? "Accent color" : "Warna aksen"}>
                   {ACCENT_PALETTES.map((p, i) => (
                     <button
                       key={p.name}
+                      type="button"
                       onClick={() => setAccentIdx(i)}
                       title={resumeLang === "en" ? p.name : p.nameId}
                       aria-label={resumeLang === "en" ? p.name : p.nameId}
+                      aria-pressed={accentIdx === i}
                       className={cn(
-                        "w-9 h-9 rounded-full border-2 transition-all",
+                        "w-9 h-9 rounded-full border-2 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                         accentIdx === i ? "ring-2 ring-offset-1 ring-primary border-transparent" : "border-border"
                       )}
                       style={{ backgroundColor: p.main }}
@@ -1687,10 +1711,10 @@ export function ResumeBuilder() {
             </div>
 
             {showImportTools && (
-              <Card className="border-border/50 border-primary/20">
+              <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-sm">
-                    <Upload className="w-4 h-4 text-primary" />
+                    <Upload className="w-4 h-4 text-primary" aria-hidden="true" />
                     Impor CV Lama
                   </CardTitle>
                   <CardDescription>
@@ -1727,25 +1751,25 @@ export function ResumeBuilder() {
             )}
 
             {!preview && isResumeEmpty && (
-              <Card className="border-primary/30 bg-primary/5">
+              <Card className="border-border bg-muted">
                 <CardContent className="pt-6">
                   <div className="flex items-start gap-4">
-                    <div className="p-3 rounded-xl bg-primary text-white shadow-lg shrink-0">
-                      <Wand2 className="w-6 h-6" />
+                    <div className="p-3 rounded-lg bg-primary text-primary-foreground shrink-0">
+                      <FilePlus2 className="w-6 h-6" aria-hidden="true" />
                     </div>
                     <div className="flex-1 min-w-0">
-                      <h3 className="font-bold">Mulai cepat: impor atau isi manual</h3>
-                      <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
+                      <h3 className="font-display font-semibold text-ink">Mulai cepat: impor atau isi manual</h3>
+                      <p className="text-sm text-ink-secondary mt-1 leading-relaxed">
                         Sudah analisis lowongan di atas? Isi resume yang langsung cocok dengan lowongan itu dalam satu klik.
                         Punya CV lama? Impor PDF-nya, atau isi satu per satu.
                       </p>
                       <div className="flex flex-wrap gap-2 mt-4">
                         <Button onClick={requestGenerate} disabled={generatingSample} className="gap-2">
-                          {generatingSample ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+                          {generatingSample ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <FilePlus2 className="w-4 h-4" aria-hidden="true" />}
                           {generatingSample ? "Membuat..." : "Generate Sample CV"}
                         </Button>
                         <Button variant="outline" onClick={() => setShowImportTools(!showImportTools)} className="gap-2">
-                          <Upload className="w-4 h-4" />
+                          <Upload className="w-4 h-4" aria-hidden="true" />
                           {showImportTools ? "Tutup Import CV" : "Import dari CV"}
                         </Button>
                       </div>
@@ -1756,7 +1780,7 @@ export function ResumeBuilder() {
             )}
 
             {preview ? (
-              <Card className="border-border/50 print:border-0 print:shadow-none print:rounded-none">
+              <Card className="border-border print:border-0 print:shadow-none print:rounded-none">
                 <CardContent
                   className="p-8 print:p-0 relative"
                   ref={previewRef}
@@ -1764,7 +1788,7 @@ export function ResumeBuilder() {
                   style={{ fontFamily: FONT_STACKS[cvFont] } as React.CSSProperties}
                 >
                   {preview && contentH > A4_CONTENT_PX && (
-                    <p className="text-center text-[10px] text-muted-foreground mb-2 print:hidden">
+                    <p className="text-center text-[11px] text-ink-secondary mb-2 print:hidden">
                       {compactOnePage
                         ? (resumeLang === "en"
                           ? `About ${estPages} pages, compacted to ${compactPct}% on download`
@@ -1786,9 +1810,9 @@ export function ResumeBuilder() {
                           <p className="text-[10px] text-gray-600 mt-1">
                             {[resume.personalInfo.location, resume.personalInfo.phone && `P: ${resume.personalInfo.phone}`, resume.personalInfo.email].filter(Boolean).join(" | ")}
                           </p>
-                          {[resume.personalInfo.linkedin, resume.personalInfo.portfolio].filter(Boolean).length > 0 && (
+                          {[resume.personalInfo.linkedin, resume.personalInfo.portfolio, resume.personalInfo.github].filter(Boolean).length > 0 && (
                             <p className="text-[9px] text-gray-500">
-                              {[resume.personalInfo.linkedin, resume.personalInfo.portfolio].filter(Boolean).map((link, i, arr) => (
+                              {[resume.personalInfo.linkedin, resume.personalInfo.portfolio, resume.personalInfo.github].filter(Boolean).map((link, i, arr) => (
                                 <span key={i}>
                                   <a href={asHref(link)} target="_blank" rel="noopener noreferrer" className="hover:underline underline-offset-2">{link}</a>
                                   {i < arr.length - 1 ? " | " : ""}
@@ -2010,24 +2034,24 @@ export function ResumeBuilder() {
                   {/* ATS + FOTO - single column, foto di kiri atas */}
                   {selectedTemplate === "professional" && (
                     <div className="mx-auto bg-white shadow-lg overflow-hidden print:shadow-none print:rounded-none cv-paper" style={{ maxWidth: "210mm", ["--cv-scale" as any]: FONT_SCALE[cvSize] } as React.CSSProperties}>
-                      <div className="p-5 gap-3 flex flex-col">
-                        <div className="flex items-center gap-5 border-b border-gray-300 pb-2" style={{ order: -1 }}>
+                      <div className="px-5 pt-4 pb-5 print:p-0 gap-2.5 flex flex-col">
+                        <div className="flex items-center gap-3.5 border-b border-gray-300 pb-2" style={{ order: -1 }}>
                           {isSafePhotoSrc(resume.personalInfo.photo) ? (
-                            <img src={resume.personalInfo.photo} alt={resume.personalInfo.fullName} className="w-[104px] h-[156px] object-cover border border-gray-400 shrink-0" />
+                            <img src={resume.personalInfo.photo} alt={resume.personalInfo.fullName} className="w-[76px] h-[98px] object-cover object-top border border-gray-400 shrink-0" />
                           ) : (
-                            <div className="w-[104px] h-[156px] bg-gray-50 border border-dashed border-gray-300 flex items-center justify-center text-[9px] text-gray-400 text-center shrink-0 print:hidden">Foto<br />2x3</div>
+                            <div className="w-[76px] h-[98px] bg-gray-50 border border-dashed border-gray-300 flex items-center justify-center text-[9px] text-gray-400 text-center shrink-0 print:hidden">Foto<br />3x4</div>
                           )}
                           <div className="flex-1 min-w-0">
-                            <p className="text-[27px] leading-tight font-bold tracking-tight text-gray-900">{resume.personalInfo.fullName || (resumeLang === "en" ? "Full Name" : "Nama Lengkap")}</p>
+                            <p className="text-2xl leading-tight font-bold tracking-tight text-gray-900">{resume.personalInfo.fullName || (resumeLang === "en" ? "Full Name" : "Nama Lengkap")}</p>
                             {resume.personalInfo.headline && (
-                              <p className="text-[13px] font-semibold text-gray-800 mt-1">{resume.personalInfo.headline}</p>
+                              <p className="text-[12px] font-semibold text-gray-800 mt-0.5">{resume.personalInfo.headline}</p>
                             )}
-                            <p className="text-[11px] text-gray-600 mt-1.5">
+                            <p className="text-[10px] text-gray-600 mt-1">
                               {[resume.personalInfo.location, resume.personalInfo.phone && `P: ${resume.personalInfo.phone}`, resume.personalInfo.email].filter(Boolean).join(" | ")}
                             </p>
-                            {[resume.personalInfo.linkedin, resume.personalInfo.portfolio].filter(Boolean).length > 0 && (
-                              <p className="text-[10px] text-gray-500 mt-1">
-                                {[resume.personalInfo.linkedin, resume.personalInfo.portfolio].filter(Boolean).map((link, i, arr) => (
+                            {[resume.personalInfo.linkedin, resume.personalInfo.portfolio, resume.personalInfo.github].filter(Boolean).length > 0 && (
+                              <p className="text-[10px] text-gray-500 mt-0.5">
+                                {[resume.personalInfo.linkedin, resume.personalInfo.portfolio, resume.personalInfo.github].filter(Boolean).map((link, i, arr) => (
                                   <span key={i}>
                                     <a href={asHref(link)} target="_blank" rel="noopener noreferrer" className="hover:underline underline-offset-2">{link}</a>
                                     {i < arr.length - 1 ? " | " : ""}
@@ -2259,6 +2283,16 @@ export function ResumeBuilder() {
                         <p className="text-[10px] mt-1 opacity-70">
                           {[resume.personalInfo.email, resume.personalInfo.phone].filter(Boolean).join(" | ")}
                         </p>
+                        {[resume.personalInfo.linkedin, resume.personalInfo.portfolio, resume.personalInfo.github].filter(Boolean).length > 0 && (
+                          <p className="text-[10px] mt-0.5 opacity-80">
+                            {[resume.personalInfo.linkedin, resume.personalInfo.portfolio, resume.personalInfo.github].filter(Boolean).map((link, i, arr) => (
+                              <span key={i}>
+                                <a href={asHref(link)} target="_blank" rel="noopener noreferrer" className="hover:underline underline-offset-2">{link}</a>
+                                {i < arr.length - 1 ? " | " : ""}
+                              </span>
+                            ))}
+                          </p>
+                        )}
                       </div>
                       <div className="p-5 gap-3 flex flex-col">
                         {isSectionVisible("summary") && resume.summary && (
@@ -2474,6 +2508,9 @@ export function ResumeBuilder() {
                           )}
                           {resume.personalInfo.portfolio && (
                             <a href={asHref(resume.personalInfo.portfolio)} target="_blank" rel="noopener noreferrer" className="hover:underline underline-offset-2">{resume.personalInfo.portfolio}</a>
+                          )}
+                          {resume.personalInfo.github && (
+                            <a href={asHref(resume.personalInfo.github)} target="_blank" rel="noopener noreferrer" className="hover:underline underline-offset-2">{resume.personalInfo.github}</a>
                           )}
                         </div>
                       </div>
@@ -2699,15 +2736,13 @@ export function ResumeBuilder() {
               </Card>
             ) : (
               <>
-                <SectionCard open={isSectionCardOpen("personal")} onOpenChange={(o) => setSectionCardOpen("personal", o)} title={resumeLang === "en" ? "Personal Information" : "Data Pribadi"} icon={User} color="bg-blue-500">
+                <SectionCard open={isSectionCardOpen("personal")} onOpenChange={(o) => setSectionCardOpen("personal", o)} title={resumeLang === "en" ? "Personal Information" : "Data Pribadi"} icon={User}>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {[
                       { key: "fullName", label: (resumeLang === "en" ? "Full Name" : "Nama Lengkap"), placeholder: "John Doe" },
                       { key: "email", label: "Email", placeholder: "john@email.com", type: "email" },
                       { key: "phone", label: resumeLang === "en" ? "Phone" : "No. Telepon", placeholder: "+62 812-3456-7890" },
                       { key: "location", label: resumeLang === "en" ? "Location" : "Lokasi", placeholder: "Jakarta, Indonesia" },
-                      { key: "linkedin", label: "LinkedIn URL", placeholder: "linkedin.com/in/johndoe" },
-                      { key: "portfolio", label: "Portfolio/GitHub", placeholder: "github.com/johndoe" },
                     ].map(({ key, label, placeholder, type }) => (
                       <div key={key} className="space-y-2">
                         <Label htmlFor={`pi-${key}`}>{label}</Label>
@@ -2715,11 +2750,29 @@ export function ResumeBuilder() {
                           id={`pi-${key}`}
                           placeholder={placeholder}
                           type={type || "text"}
-                          value={(resume.personalInfo as any)[key]}
+                          value={(resume.personalInfo as any)[key] ?? ""}
                           onChange={(e) => updatePersonalInfo(key, e.target.value)}
                         />
                       </div>
                     ))}
+                    <div className="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                      {[
+                        { key: "linkedin", label: "LinkedIn", placeholder: "linkedin.com/in/johndoe" },
+                        { key: "portfolio", label: "Portfolio", placeholder: "johndoe.dev" },
+                        { key: "github", label: "GitHub", placeholder: "github.com/johndoe" },
+                      ].map(({ key, label, placeholder }) => (
+                        <div key={key} className="space-y-2">
+                          <Label htmlFor={`pi-${key}`}>{label}</Label>
+                          <Input
+                            id={`pi-${key}`}
+                            placeholder={placeholder}
+                            type="text"
+                            value={(resume.personalInfo as any)[key] ?? ""}
+                            onChange={(e) => updatePersonalInfo(key, e.target.value)}
+                          />
+                        </div>
+                      ))}
+                    </div>
                     <div className="space-y-2 sm:col-span-2">
                       <Label htmlFor="pi-headline">Headline / Tagline</Label>
                       <Input
@@ -2732,42 +2785,44 @@ export function ResumeBuilder() {
                   </div>
                 </SectionCard>
 
-                <SectionCard open={isSectionCardOpen("photo", false)} onOpenChange={(o) => setSectionCardOpen("photo", o)} title={resumeLang === "en" ? "Profile Photo (optional)" : "Foto Profil (opsional)"} icon={User} color="bg-cyan-500">
-                  <div className="flex items-center gap-4">
-                    {isSafePhotoSrc(resume.personalInfo.photo) ? (
-                      <img src={resume.personalInfo.photo} alt="Preview foto" className="w-[72px] h-[108px] object-cover border" />
-                    ) : (
-                      <div className="w-[72px] h-[108px] bg-muted border border-dashed flex items-center justify-center text-[9px] text-muted-foreground text-center">Foto<br />2x3</div>
-                    )}
-                    <div className="flex-1 space-y-2">
-                      <Input
-                        type="file"
-                        accept="image/jpeg,image/png,image/webp"
-                        className="text-xs"
-                        aria-label={resumeLang === "en" ? "Upload profile photo" : "Unggah foto profil"}
-                        onChange={handlePhotoUpload}
-                      />
-                      <p className="text-[10px] text-muted-foreground">
-                        Format JPG/PNG/WebP. Foto besar otomatis dikompres (sisi maks 800px, target di bawah 300KB) supaya hemat penyimpanan.
-                        Rasio pas foto 2:3 (lebar:tinggi), ukuran ideal 240x360px. Foto dipakai di template ATS + Foto, tampil sebagai kotak pas foto.
-                      </p>
-                      {resume.personalInfo.photo && (
-                        <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 h-auto p-0" onClick={() => updatePersonalInfo("photo", undefined)}>
-                          Hapus foto
-                        </Button>
+                {selectedTemplate === "professional" && (
+                  <SectionCard open={isSectionCardOpen("photo", true)} onOpenChange={(o) => setSectionCardOpen("photo", o)} title={resumeLang === "en" ? "Profile Photo" : "Foto Profil"} icon={User}>
+                    <div className="flex items-center gap-4">
+                      {isSafePhotoSrc(resume.personalInfo.photo) ? (
+                        <img src={resume.personalInfo.photo} alt="Preview foto" className="w-[78px] h-[104px] object-cover object-top border border-border rounded-md" />
+                      ) : (
+                        <div className="w-[78px] h-[104px] bg-muted border border-dashed border-border rounded-md flex items-center justify-center text-[11px] text-ink-secondary text-center">Foto<br />3x4</div>
                       )}
+                      <div className="flex-1 space-y-2">
+                        <Input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp"
+                          className="text-xs"
+                          aria-label={resumeLang === "en" ? "Upload profile photo" : "Unggah foto profil"}
+                          onChange={handlePhotoUpload}
+                        />
+                        <p className="text-[11px] text-ink-secondary">
+                          Format JPG/PNG/WebP. Foto besar otomatis dikompres (sisi maks 800px, target di bawah 300KB) supaya hemat penyimpanan.
+                          Rasio pas foto 3:4 (lebar:tinggi), ukuran ideal 300x400px. Foto dipakai di template ATS + Foto, tampil sebagai kotak pas foto.
+                        </p>
+                        {resume.personalInfo.photo && (
+                          <Button variant="ghost" size="sm" className="text-danger-text hover:bg-danger-bg hover:text-danger-text h-auto p-0" onClick={() => updatePersonalInfo("photo", undefined)}>
+                            Hapus foto
+                          </Button>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                </SectionCard>
+                  </SectionCard>
+                )}
 
                 {sectionOrder.map((sid) => {
                   if (sid === "summary") return (
-                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Globe} color="bg-violet-500">
+                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Globe}>
                       <div className="space-y-3">
                         <textarea
                           onInput={autoGrowTextarea}
                           aria-label={resumeLang === "en" ? "Professional summary" : "Ringkasan profesional"}
-                          className="w-full min-h-[120px] rounded-xl border-2 border-border bg-background p-4 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+                          className="w-full min-h-[120px] rounded-lg border border-input bg-white p-4 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                           placeholder={resumeLang === "en" ? "Write your professional summary... Or ask AI to help" : "Tulis ringkasan profesionalmu... Atau minta bantuan menulis"}
                           value={resume.summary}
                           onChange={(e) => setResume((prev) => ({ ...prev, summary: e.target.value }))}
@@ -2777,14 +2832,14 @@ export function ResumeBuilder() {
                           onClick={() => handleAiGenerate("summary")}
                           disabled={aiLoading === "summary"}
                         >
-                          {aiLoading === "summary" ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                          {aiLoading === "summary" ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <PenLine className="w-4 h-4" aria-hidden="true" />}
                           {resumeLang === "en" ? "Generate" : "Tuliskan"}
                         </Button>
                       </div>
                     </SectionCard>
                   )
                   if (sid === "experiences") return (
-                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Briefcase} color="bg-emerald-500">
+                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Briefcase}>
                       <div className="space-y-4">
                         {resume.experiences.length === 0 && (
                           <p className="text-sm text-muted-foreground text-center py-4">
@@ -2839,7 +2894,7 @@ export function ResumeBuilder() {
                                 <textarea
                                   id={`exp-${i}-description`}
                                   onInput={autoGrowTextarea}
-                                  className="w-full min-h-[120px] rounded-xl border-2 border-border bg-background p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+                                  className="w-full min-h-[120px] rounded-lg border border-input bg-white p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                                   placeholder={resumeLang === "en" ? "Describe responsibilities and achievements..." : "Jelaskan tanggung jawab dan pencapaianmu..."}
                                   value={exp.description}
                                   onChange={(e) => updateExperience(exp.id, "description", e.target.value)}
@@ -2849,7 +2904,7 @@ export function ResumeBuilder() {
                                   onClick={() => handleAiGenerate("experience", exp.id)}
                                   disabled={aiLoading === `experience:${exp.id}`}
                                 >
-                                  {aiLoading === `experience:${exp.id}` ? <Loader2 className="w-3 h-3 animate-spin" /> : <Sparkles className="w-3 h-3" />}
+                                  {aiLoading === `experience:${exp.id}` ? <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> : <PenLine className="w-3 h-3" aria-hidden="true" />}
                                   {exp.description.trim()
                                     ? (resumeLang === "en" ? "Polish Bullets" : "Rapikan Poin")
                                     : (resumeLang === "en" ? "Draft Bullets" : "Buat Draf Poin")}
@@ -2857,7 +2912,7 @@ export function ResumeBuilder() {
                               </div>
                               <div className="flex items-center justify-between mt-3">
                                 <ItemMoveButtons onUp={() => moveExperience(i, -1)} onDown={() => moveExperience(i, 1)} upDisabled={i === 0} downDisabled={i === resume.experiences.length - 1} label={resumeLang === "en" ? "Experience" : "Pengalaman"} />
-                                <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-50 gap-2" onClick={() => removeExperience(exp.id)}>
+                                <Button variant="ghost" size="sm" className="text-danger-text hover:bg-danger-bg hover:text-danger-text gap-2" onClick={() => removeExperience(exp.id)}>
                                   <Trash2 className="w-4 h-4" />{resumeLang === "en" ? "Remove" : "Hapus"}
                                 </Button>
                               </div>
@@ -2871,7 +2926,7 @@ export function ResumeBuilder() {
                     </SectionCard>
                   )
                   if (sid === "organizations") return (
-                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Users} color="bg-teal-500">
+                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Users}>
                       <div className="space-y-4">
                         {(resume.organizations ?? []).length === 0 && (
                           <p className="text-sm text-muted-foreground text-center py-4">
@@ -2926,7 +2981,7 @@ export function ResumeBuilder() {
                                 <textarea
                                   id={`org-${i}-description`}
                                   onInput={autoGrowTextarea}
-                                  className="w-full min-h-[120px] rounded-xl border-2 border-border bg-background p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+                                  className="w-full min-h-[120px] rounded-lg border border-input bg-white p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                                   placeholder={resumeLang === "en" ? "What you did, one achievement per line..." : "Apa yang dikerjakan, satu pencapaian per baris..."}
                                   value={org.description}
                                   onChange={(e) => updateOrganization(org.id, "description", e.target.value)}
@@ -2934,7 +2989,7 @@ export function ResumeBuilder() {
                               </div>
                               <div className="flex items-center justify-between mt-3">
                                 <ItemMoveButtons onUp={() => moveOrganization(i, -1)} onDown={() => moveOrganization(i, 1)} upDisabled={i === 0} downDisabled={i === (resume.organizations ?? []).length - 1} label={resumeLang === "en" ? "Organization" : "Organisasi"} />
-                                <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-50 gap-2" onClick={() => removeOrganization(org.id)}>
+                                <Button variant="ghost" size="sm" className="text-danger-text hover:bg-danger-bg hover:text-danger-text gap-2" onClick={() => removeOrganization(org.id)}>
                                   <Trash2 className="w-4 h-4" />{resumeLang === "en" ? "Remove" : "Hapus"}
                                 </Button>
                               </div>
@@ -2948,7 +3003,7 @@ export function ResumeBuilder() {
                     </SectionCard>
                   )
                   if (sid === "research") return (
-                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={FlaskConical} color="bg-cyan-600">
+                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={FlaskConical}>
                       <div className="space-y-4">
                         {(resume.research ?? []).length === 0 && (
                           <p className="text-sm text-muted-foreground text-center py-4">
@@ -3008,7 +3063,7 @@ export function ResumeBuilder() {
                                   <textarea
                                     id={`rs-${i}-description`}
                                     onInput={autoGrowTextarea}
-                                    className="w-full min-h-[120px] rounded-xl border-2 border-border bg-background p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+                                    className="w-full min-h-[120px] rounded-lg border border-input bg-white p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                                     placeholder={resumeLang === "en" ? "Contributions, methods, results. One per line." : "Kontribusi, metode, hasil. Satu per baris."}
                                     value={rs.description}
                                     onChange={(e) => updateResearch(rs.id, "description", e.target.value)}
@@ -3017,7 +3072,7 @@ export function ResumeBuilder() {
                               </div>
                               <div className="flex items-center justify-between mt-3">
                                 <ItemMoveButtons onUp={() => moveResearch(i, -1)} onDown={() => moveResearch(i, 1)} upDisabled={i === 0} downDisabled={i === (resume.research ?? []).length - 1} label={resumeLang === "en" ? "Research" : "Riset"} />
-                                <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-50 gap-2" onClick={() => removeResearch(rs.id)}>
+                                <Button variant="ghost" size="sm" className="text-danger-text hover:bg-danger-bg hover:text-danger-text gap-2" onClick={() => removeResearch(rs.id)}>
                                   <Trash2 className="w-4 h-4" />{resumeLang === "en" ? "Remove" : "Hapus"}
                                 </Button>
                               </div>
@@ -3031,7 +3086,7 @@ export function ResumeBuilder() {
                     </SectionCard>
                   )
                   if (sid === "projects") return (
-                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={FileText} color="bg-sky-500">
+                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={FileText}>
                       <div className="space-y-4">
                         {resume.projects.length === 0 && (
                           <p className="text-sm text-muted-foreground text-center py-4">
@@ -3051,7 +3106,7 @@ export function ResumeBuilder() {
                                   <textarea
                                     id={`proj-${i}-description`}
                                     onInput={autoGrowTextarea}
-                                    className="w-full min-h-[120px] rounded-xl border-2 border-border bg-background p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+                                    className="w-full min-h-[120px] rounded-lg border border-input bg-white p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                                     placeholder={resumeLang === "en" ? "Describe the project, your role, tech stack, impact..." : "Jelaskan proyek, peranmu, teknologi, dampak..."}
                                     value={proj.description}
                                     onChange={(e) => updateProject(proj.id, "description", e.target.value)}
@@ -3084,7 +3139,7 @@ export function ResumeBuilder() {
                               </div>
                               <div className="flex items-center justify-between mt-3">
                                 <ItemMoveButtons onUp={() => moveProject(i, -1)} onDown={() => moveProject(i, 1)} upDisabled={i === 0} downDisabled={i === resume.projects.length - 1} label={resumeLang === "en" ? "Project" : "Proyek"} />
-                                <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-50 gap-2" onClick={() => removeProject(proj.id)}>
+                                <Button variant="ghost" size="sm" className="text-danger-text hover:bg-danger-bg hover:text-danger-text gap-2" onClick={() => removeProject(proj.id)}>
                                   <Trash2 className="w-4 h-4" />{resumeLang === "en" ? "Remove" : "Hapus"}
                                 </Button>
                               </div>
@@ -3098,7 +3153,7 @@ export function ResumeBuilder() {
                     </SectionCard>
                   )
                   if (sid === "education") return (
-                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={GraduationCap} color="bg-amber-500">
+                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={GraduationCap}>
                       <div className="space-y-4">
                         {resume.education.length === 0 && (
                           <p className="text-sm text-muted-foreground text-center py-4">{resumeLang === "en" ? "No education yet." : "Belum ada pendidikan."}</p>
@@ -3120,17 +3175,18 @@ export function ResumeBuilder() {
                                       ["univ", resumeLang === "en" ? "University" : "Perguruan Tinggi"],
                                       ["school", resumeLang === "en" ? "High School" : "SMA/SMK/Sederajat"],
                                     ] as const).map(([val, label]) => (
-                                      <button
-                                        key={val}
-                                        type="button"
-                                        onClick={() => updateEducation(edu.id, "level", val)}
-                                        className={cn(
-                                          "px-3 py-1.5 rounded-lg border text-xs font-medium transition-all",
-                                          (edu.level ?? "univ") === val
-                                            ? "border-primary bg-primary/10 text-primary"
-                                            : "border-border text-muted-foreground hover:border-primary/50"
-                                        )}
-                                      >
+                                          <button
+                                            key={val}
+                                            type="button"
+                                            onClick={() => updateEducation(edu.id, "level", val)}
+                                            aria-pressed={(edu.level ?? "univ") === val}
+                                            className={cn(
+                                              "px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                                              (edu.level ?? "univ") === val
+                                                ? "border-primary bg-secondary text-ink font-semibold"
+                                                : "border-border bg-white text-ink-secondary hover:border-primary hover:text-ink"
+                                            )}
+                                          >
                                         {label}
                                       </button>
                                     ))}
@@ -3176,7 +3232,7 @@ export function ResumeBuilder() {
                                     <textarea
                                       id={`edu-${i}-thesisDescription`}
                                       onInput={autoGrowTextarea}
-                                      className="w-full min-h-[120px] rounded-xl border-2 border-border bg-background p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+                                      className="w-full min-h-[120px] rounded-lg border border-input bg-white p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                                       placeholder={resumeLang === "en" ? "What you did for thesis: method, tech, results..." : "Apa yang dikerjakan di skripsi: metode, teknologi, hasil..."}
                                       value={edu.thesisDescription ?? ""}
                                       onChange={(e) => updateEducation(edu.id, "thesisDescription", e.target.value)}
@@ -3186,7 +3242,7 @@ export function ResumeBuilder() {
                               )}
                               <div className="flex items-center justify-between mt-3">
                                 <ItemMoveButtons onUp={() => moveEducation(i, -1)} onDown={() => moveEducation(i, 1)} upDisabled={i === 0} downDisabled={i === resume.education.length - 1} label={resumeLang === "en" ? "Education" : "Pendidikan"} />
-                                <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-50 gap-2" onClick={() => removeEducation(edu.id)}>
+                                <Button variant="ghost" size="sm" className="text-danger-text hover:bg-danger-bg hover:text-danger-text gap-2" onClick={() => removeEducation(edu.id)}>
                                   <Trash2 className="w-4 h-4" />{resumeLang === "en" ? "Remove" : "Hapus"}
                                 </Button>
                               </div>
@@ -3200,7 +3256,7 @@ export function ResumeBuilder() {
                     </SectionCard>
                   )
                   if (sid === "skills") return (
-                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Wrench} color="bg-rose-500">
+                    <SectionCard key={sid} open={isSectionCardOpen(sid)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Wrench}>
                       <div className="space-y-4">
                         {(resume.skillGroups ?? []).length === 0 && (
                           <p className="text-sm text-muted-foreground text-center py-2">
@@ -3224,7 +3280,7 @@ export function ResumeBuilder() {
                                 <textarea
                                   id={`skill-${i}-items`}
                                   onInput={autoGrowTextarea}
-                                  className="w-full min-h-[120px] rounded-xl border-2 border-border bg-background p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+                                  className="w-full min-h-[120px] rounded-lg border border-input bg-white p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                                   placeholder="JavaScript, TypeScript, Python"
                                   value={skillDrafts[g.id] ?? (g.items ?? []).join(", ")}
                                   onChange={(e) => setSkillDrafts((d) => ({ ...d, [g.id]: e.target.value }))}
@@ -3247,7 +3303,7 @@ export function ResumeBuilder() {
                               </div>
                               <div className="flex items-center justify-between mt-3">
                                 <ItemMoveButtons onUp={() => moveSkillGroup(i, -1)} onDown={() => moveSkillGroup(i, 1)} upDisabled={i === 0} downDisabled={i === (resume.skillGroups ?? []).length - 1} label={resumeLang === "en" ? "Skill group" : "Grup skill"} />
-                                <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-50 gap-2" onClick={() => removeSkillGroup(g.id)}>
+                                <Button variant="ghost" size="sm" className="text-danger-text hover:bg-danger-bg hover:text-danger-text gap-2" onClick={() => removeSkillGroup(g.id)}>
                                   <Trash2 className="w-4 h-4" />{resumeLang === "en" ? "Remove" : "Hapus"}
                                 </Button>
                               </div>
@@ -3261,10 +3317,10 @@ export function ResumeBuilder() {
                     </SectionCard>
                   )
                   if (sid === "awards") return (
-                    <SectionCard key={sid} open={isSectionCardOpen(sid, false)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Award} color="bg-amber-500" defaultOpen={false}>
+                    <SectionCard key={sid} open={isSectionCardOpen(sid, false)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Award} defaultOpen={false}>
                       <div className="space-y-5">
                         <div className="space-y-3">
-                          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          <p className="text-xs font-semibold text-ink-secondary">
                             {resumeLang === "en" ? "Awards (bullets with year)" : "Penghargaan (bullet + tahun)"}
                           </p>
                           {(resume.awards ?? []).length === 0 && (
@@ -3292,7 +3348,7 @@ export function ResumeBuilder() {
                                             id={`aw-${i}-month`}
                                             value={a.month ?? ""}
                                             onChange={(e) => updateAwardItem(a.id, "month", e.target.value)}
-                                            className="w-full h-10 rounded-xl border-2 border-border bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
+                                            className="w-full h-10 rounded-lg border border-input bg-white px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors cursor-pointer"
                                           >
                                             <option value="">-</option>
                                             {(resumeLang === "en" ? MONTH_SHORT_EN : MONTH_SHORT_ID).map((m, i) => (
@@ -3309,7 +3365,7 @@ export function ResumeBuilder() {
                                   </div>
                                   <div className="flex items-center justify-between mt-2">
                                     <ItemMoveButtons onUp={() => moveAward(i, -1)} onDown={() => moveAward(i, 1)} upDisabled={i === 0} downDisabled={i === (resume.awards ?? []).length - 1} label={resumeLang === "en" ? "Award" : "Penghargaan"} />
-                                    <Button variant="ghost" size="sm" className="text-red-500 hover:text-red-600 hover:bg-red-50 gap-2" onClick={() => removeAwardItem(a.id)}>
+                                    <Button variant="ghost" size="sm" className="text-danger-text hover:bg-danger-bg hover:text-danger-text gap-2" onClick={() => removeAwardItem(a.id)}>
                                       <Trash2 className="w-4 h-4" />{resumeLang === "en" ? "Remove" : "Hapus"}
                                     </Button>
                                   </div>
@@ -3322,7 +3378,7 @@ export function ResumeBuilder() {
                           </Button>
                         </div>
                         <div className="space-y-3 border-t border-border/50 pt-4">
-                          <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          <p className="text-xs font-semibold text-ink-secondary">
                             {resumeLang === "en" ? "Certifications (one line)" : "Sertifikasi (satu baris)"}
                           </p>
                           {(resume.certifications ?? []).length > 0 ? (
@@ -3331,7 +3387,7 @@ export function ResumeBuilder() {
                                 <div key={i} className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-2">
                                   <span className="flex-1 min-w-0 truncate text-sm">{cert}</span>
                                   <ItemMoveButtons onUp={() => moveCertification(i, -1)} onDown={() => moveCertification(i, 1)} upDisabled={i === 0} downDisabled={i === (resume.certifications ?? []).length - 1} label={resumeLang === "en" ? "Certification" : "Sertifikasi"} />
-                                  <button onClick={() => removeCertification(i)} title={resumeLang === "en" ? "Remove" : "Hapus"} aria-label={(resumeLang === "en" ? "Remove certification: " : "Hapus sertifikasi: ") + cert} className="p-2.5 rounded-md text-red-500 hover:text-red-600 hover:bg-red-50"><X className="w-4 h-4" /></button>
+                                  <button type="button" onClick={() => removeCertification(i)} title={resumeLang === "en" ? "Remove" : "Hapus"} aria-label={(resumeLang === "en" ? "Remove certification: " : "Hapus sertifikasi: ") + cert} className="p-2.5 rounded-md text-danger-text hover:bg-danger-bg hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="w-4 h-4" aria-hidden="true" /></button>
                                 </div>
                               ))}
                             </div>
@@ -3354,7 +3410,7 @@ export function ResumeBuilder() {
                     </SectionCard>
                   )
                                     if (sid === "languages") return (
-                    <SectionCard key={sid} open={isSectionCardOpen(sid, false)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Languages} color="bg-pink-500" defaultOpen={false}>
+                    <SectionCard key={sid} open={isSectionCardOpen(sid, false)} onOpenChange={(o) => setSectionCardOpen(sid, o)} title={getSectionLabel(sid, resumeLang)} icon={Languages} defaultOpen={false}>
                       <div className="space-y-3">
                         {resume.languages.length > 0 ? (
                           <div className="space-y-2">
@@ -3362,7 +3418,7 @@ export function ResumeBuilder() {
                               <div key={i} className="flex items-center gap-2 rounded-lg border border-border/50 px-3 py-2">
                                 <span className="flex-1 min-w-0 truncate text-sm">{lang}</span>
                                 <ItemMoveButtons onUp={() => moveLanguage(i, -1)} onDown={() => moveLanguage(i, 1)} upDisabled={i === 0} downDisabled={i === resume.languages.length - 1} label={resumeLang === "en" ? "Language" : "Bahasa"} />
-                                <button onClick={() => removeLanguage(i)} title={resumeLang === "en" ? "Remove" : "Hapus"} aria-label={(resumeLang === "en" ? "Remove language: " : "Hapus bahasa: ") + lang} className="p-2.5 rounded-md text-red-500 hover:text-red-600 hover:bg-red-50"><X className="w-4 h-4" /></button>
+                                <button type="button" onClick={() => removeLanguage(i)} title={resumeLang === "en" ? "Remove" : "Hapus"} aria-label={(resumeLang === "en" ? "Remove language: " : "Hapus bahasa: ") + lang} className="p-2.5 rounded-md text-danger-text hover:bg-danger-bg hover:text-danger-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"><X className="w-4 h-4" aria-hidden="true" /></button>
                               </div>
                             ))}
                             </div>
@@ -3393,34 +3449,34 @@ export function ResumeBuilder() {
             <div className="sticky top-24">
               {/* T8/T10b: chip autosave + progress juga di sidebar. */}
               <div className="flex flex-wrap items-center gap-2 mb-3">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-700 dark:text-emerald-400">
-                  <CheckCircle2 className="w-3.5 h-3.5" />
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-success-border bg-success-bg px-3 py-1.5 text-xs font-medium text-success-text">
+                  <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                   Tersimpan otomatis di browser ini
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted/50 px-3 py-1.5 text-xs font-medium text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium text-ink-secondary">
                   {filledSections}/8 bagian terisi
                 </span>
               </div>
-              <Card className="border-primary/30 bg-primary/5">
+              <Card className="border-border bg-secondary">
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-sm">
-                    <Wand2 className="w-4 h-4 text-primary" />
+                    <FilePlus2 className="w-4 h-4 text-primary" aria-hidden="true" />
                     Mulai Cepat
                   </CardTitle>
                   <CardDescription>Buat CV otomatis dari lowongan yang sudah dianalisis</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <Button variant="outline" className="w-full gap-2 text-sm border-primary/40" onClick={requestGenerate} disabled={generatingSample}>
-                    {generatingSample ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
+                  <Button variant="outline" className="w-full gap-2 text-sm bg-white" onClick={requestGenerate} disabled={generatingSample}>
+                    {generatingSample ? <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> : <FilePlus2 className="w-4 h-4" aria-hidden="true" />}
                     {generatingSample ? "Membuat..." : "Generate Sample CV"}
                   </Button>
-                  <Button variant="outline" className="w-full gap-2 text-sm" onClick={() => setShowImportTools(!showImportTools)}>
-                    <Upload className="w-4 h-4" />
+                  <Button variant="outline" className="w-full gap-2 text-sm bg-white" onClick={() => setShowImportTools(!showImportTools)}>
+                    <Upload className="w-4 h-4" aria-hidden="true" />
                     {showImportTools ? "Tutup Import CV" : "Import dari CV"}
                   </Button>
                   {preGenerate && (
-                    <Button variant="ghost" className="w-full gap-2 text-sm text-muted-foreground hover:text-foreground" onClick={undoGenerate}>
-                      <RotateCcw className="w-4 h-4" />
+                    <Button variant="ghost" className="w-full gap-2 text-sm text-ink-secondary hover:text-ink" onClick={undoGenerate}>
+                      <RotateCcw className="w-4 h-4" aria-hidden="true" />
                       {resumeLang === "en" ? "Undo last generate" : "Urungkan generate terakhir"}
                     </Button>
                   )}
@@ -3431,7 +3487,7 @@ export function ResumeBuilder() {
 
               
 
-              <Card className="border-border/50 mt-4">
+              <Card className="mt-4">
                 <CardHeader>
                   <div className="flex items-center justify-between">
                     <div>
@@ -3439,7 +3495,7 @@ export function ResumeBuilder() {
                       <CardDescription>{resumeLang === "en" ? "Reorder and toggle sections in preview & PDF" : "Atur posisi dan tampilkan section di preview & PDF"}</CardDescription>
                     </div>
                     <Button variant="ghost" size="sm" onClick={resetLayout} title="Kembalikan urutan bawaan" className="gap-1 h-auto px-2 py-1 text-xs">
-                      <RotateCcw className="w-3.5 h-3.5" />
+                      <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                       Reset
                     </Button>
                   </div>
@@ -3453,36 +3509,40 @@ export function ResumeBuilder() {
                           key={id}
                           className={cn(
                             "flex items-center gap-1.5 p-2 rounded-lg border transition-colors",
-                            hidden ? "border-border/50 opacity-60" : "border-border bg-card"
+                            hidden ? "border-border bg-muted opacity-70" : "border-border bg-white"
                           )}
                         >
-                          <span className="text-[10px] font-bold text-muted-foreground w-4 text-center shrink-0">{idx + 1}</span>
-                          <span className="text-xs font-medium flex-1 min-w-0 truncate">{getSectionLabel(id, resumeLang)}</span>
+                          <span className="text-[11px] font-semibold tabular-nums text-ink-secondary w-4 text-center shrink-0">{idx + 1}</span>
+                          <span className="text-xs font-medium flex-1 min-w-0 truncate text-ink">{getSectionLabel(id, resumeLang)}</span>
                           <button
+                            type="button"
                             onClick={() => toggleSection(id)}
                             title={hidden ? "Tampilkan section" : "Sembunyikan section"}
                             aria-label={hidden ? `Tampilkan ${getSectionLabel(id, resumeLang)}` : `Sembunyikan ${getSectionLabel(id, resumeLang)}`}
-                            className="p-2.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+                            aria-pressed={hidden}
+                            className="p-2.5 rounded-md text-ink-secondary hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                           >
-                            {hidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                            {hidden ? <EyeOff className="w-3.5 h-3.5" aria-hidden="true" /> : <Eye className="w-3.5 h-3.5" aria-hidden="true" />}
                           </button>
                           <button
+                            type="button"
                             onClick={() => moveSection(id, -1)}
                             disabled={idx === 0}
                             title="Pindah ke atas"
                             aria-label={`Pindah ${getSectionLabel(id, resumeLang)} ke atas`}
-                            className="p-2.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                            className="p-2.5 rounded-md text-ink-secondary hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 disabled:pointer-events-none"
                           >
-                            <ArrowUp className="w-3.5 h-3.5" />
+                            <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                           <button
+                            type="button"
                             onClick={() => moveSection(id, 1)}
                             disabled={idx === sectionOrder.length - 1}
                             title="Pindah ke bawah"
                             aria-label={`Pindah ${getSectionLabel(id, resumeLang)} ke bawah`}
-                            className="p-2.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:pointer-events-none"
+                            className="p-2.5 rounded-md text-ink-secondary hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-30 disabled:pointer-events-none"
                           >
-                            <ArrowDown className="w-3.5 h-3.5" />
+                            <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
                           </button>
                         </div>
                       )
@@ -3491,20 +3551,21 @@ export function ResumeBuilder() {
                   {/* T11: preset fresh graduate — sembunyikan section yang
                       biasanya tidak relevan, data tetap tersimpan. */}
                   <button
+                    type="button"
                     onClick={applyFreshGraduatePreset}
-                    className="w-full mt-3 rounded-xl border border-border px-3 py-2.5 text-left text-xs font-medium text-muted-foreground hover:text-foreground hover:border-primary/50 transition-colors"
+                    className="w-full mt-3 rounded-lg border border-border bg-white px-3 py-2.5 text-left text-xs font-medium text-ink-secondary hover:border-primary hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     title="Sembunyikan Riset, Proyek, dan Organisasi (data tidak dihapus)"
                   >
-                    <span className="block font-semibold">Preset: Sederhana (fresh graduate)</span>
-                    <span className="block text-[10px] mt-0.5">Sembunyikan Riset, Proyek, Organisasi. Datamu tidak hilang.</span>
+                    <span className="block font-semibold text-ink">Preset: Sederhana (fresh graduate)</span>
+                    <span className="block text-[11px] mt-0.5">Sembunyikan Riset, Proyek, Organisasi. Datamu tidak hilang.</span>
                   </button>
-                  <p className="text-[10px] text-muted-foreground mt-3">
+                  <p className="text-[11px] text-ink-secondary mt-3">
                     Section kosong otomatis disembunyikan di preview. Pengaturan tersimpan otomatis.
                   </p>
                 </CardContent>
               </Card>
 
-              <Card className="border-border/50 mt-4">
+              <Card className="mt-4">
                 <CardHeader>
                   <CardTitle className="text-sm">Unduh & Simpan</CardTitle>
                   <CardDescription>
@@ -3513,19 +3574,19 @@ export function ResumeBuilder() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <Button className="w-full gap-2" size="lg" onClick={startPrintFlow} disabled={exportingPdf}>
-                    {exportingPdf ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
+                    {exportingPdf ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : <Download className="w-5 h-5" aria-hidden="true" />}
                     {exportingPdf ? "Menyiapkan PDF..." : "Cetak / Simpan PDF"}
                   </Button>
-                  <p className="text-[10px] text-muted-foreground leading-relaxed">
+                  <p className="text-[11px] text-ink-secondary leading-relaxed">
                     Di dialog berikutnya, pilih tujuan &apos;Save as PDF&apos; / &apos;Simpan sebagai PDF&apos; lalu Simpan.
                   </p>
                   <div className="grid grid-cols-2 gap-2">
                     <Button variant="outline" size="sm" className="gap-1.5" onClick={handleExportJson}>
-                      <Save className="w-3.5 h-3.5" />
+                      <Save className="w-3.5 h-3.5" aria-hidden="true" />
                       Simpan data ke file
                     </Button>
                     <Button variant="outline" size="sm" className="gap-1.5" onClick={() => importFileRef.current?.click()}>
-                      <FolderOpen className="w-3.5 h-3.5" />
+                      <FolderOpen className="w-3.5 h-3.5" aria-hidden="true" />
                       Muat dari file
                     </Button>
                   </div>
@@ -3537,15 +3598,16 @@ export function ResumeBuilder() {
                     onChange={handleImportJsonFile}
                   />
                   <button
+                    type="button"
                     onClick={() => setCompactOnePage((v) => !v)}
                     aria-pressed={compactOnePage}
-                    className="w-full flex items-center justify-between gap-2 rounded-xl border border-border px-3 py-2.5 text-left transition-colors hover:border-primary/50"
+                    className="w-full flex items-center justify-between gap-2 rounded-lg border border-border bg-white px-3 py-2.5 text-left transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <span>
-                      <span className="block text-xs font-semibold">
+                      <span className="block text-xs font-semibold text-ink">
                         {resumeLang === "en" ? "Fit into 1 page" : "Padatkan ke 1 halaman"}
                       </span>
-                      <span className="block text-[10px] text-muted-foreground mt-0.5">
+                      <span className="block text-[11px] text-ink-secondary mt-0.5">
                         {contentH > A4_CONTENT_PX
                           ? (resumeLang === "en"
                             ? `Content ≈ ${estPages} pages${compactOnePage ? ` → compacted to ${compactPct}%` : " → downloads as-is"}`
@@ -3555,72 +3617,77 @@ export function ResumeBuilder() {
                     </span>
                     <span className={cn(
                       "relative w-9 h-5 rounded-full transition-colors shrink-0",
-                      compactOnePage ? "bg-primary" : "bg-muted"
+                      compactOnePage ? "bg-primary" : "bg-border"
                     )}>
                       <span className={cn(
-                        "absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all",
+                        "absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-card transition-all",
                         compactOnePage ? "left-[18px]" : "left-0.5"
                       )} />
                     </span>
                   </button>
                   <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-muted-foreground">Bahasa Resume</span>
-                    <div className="flex items-center gap-1 rounded-lg border p-1">
+                    <span className="text-xs font-medium text-ink-secondary">Bahasa Resume</span>
+                    <div className="flex items-center gap-1 rounded-lg border border-border bg-muted p-1">
                       <button
+                        type="button"
                         onClick={() => handleToggleLanguage("id")}
                         disabled={translating || resumeLang === "id"}
+                        aria-pressed={resumeLang === "id"}
                         className={cn(
-                          "px-3 py-2 min-h-[40px] rounded-md text-xs font-medium flex items-center justify-center gap-1.5 transition-colors",
-                          resumeLang === "id" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                          "px-3 py-2 min-h-[40px] rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          resumeLang === "id" ? "bg-white text-ink shadow-card" : "text-ink-secondary hover:text-ink"
                         )}
                         title="Terjemahkan ke Bahasa Indonesia"
                       >
-                        {translating && resumeLang !== "id" && <Loader2 className="w-3 h-3 animate-spin" />}
+                        {translating && resumeLang !== "id" && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
                         ID
                       </button>
                       <button
+                        type="button"
                         onClick={() => handleToggleLanguage("en")}
                         disabled={translating || resumeLang === "en"}
+                        aria-pressed={resumeLang === "en"}
                         className={cn(
-                          "px-3 py-2 min-h-[40px] rounded-md text-xs font-medium flex items-center justify-center gap-1.5 transition-colors",
-                          resumeLang === "en" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-muted"
+                          "px-3 py-2 min-h-[40px] rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                          resumeLang === "en" ? "bg-white text-ink shadow-card" : "text-ink-secondary hover:text-ink"
                         )}
                         title="Translate to English"
                       >
-                        {translating && resumeLang !== "en" && <Loader2 className="w-3 h-3 animate-spin" />}
+                        {translating && resumeLang !== "en" && <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" />}
                         EN
                       </button>
                     </div>
                   </div>
                   {translating && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-2">
-                      <Loader2 className="w-3 h-3 animate-spin" /> Menerjemahkan resume...
+                    <p className="text-xs text-ink-secondary flex items-center gap-2">
+                      <Loader2 className="w-3 h-3 animate-spin" aria-hidden="true" /> Menerjemahkan resume...
                     </p>
                   )}
-                  <p className="text-[10px] text-muted-foreground">
+                  <p className="text-[11px] text-ink-secondary">
                     Untuk optimasi konten, gunakan analisis skor ATS agar saran yang diberikan tepat sasaran.
                   </p>
-                  <div className="border-t border-border/60 pt-3 mt-1">
+                  <div className="border-t border-border pt-3 mt-1">
                     <button
+                      type="button"
                       onClick={() => setShowWipeConfirm(true)}
-                      className="text-[11px] font-medium text-red-600 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 underline underline-offset-2 transition-colors"
+                      className="text-[11px] font-medium text-danger-text hover:underline underline-offset-2 rounded-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       Hapus semua data saya
                     </button>
-                    <p className="text-[10px] text-muted-foreground mt-1">
+                    <p className="text-[11px] text-ink-secondary mt-1">
                       Menghapus isi CV, pengaturan, dan konfigurasi API dari browser ini.
                     </p>
                   </div>
                 </CardContent>
               </Card>
 
-              <Card className="border-border/50 mt-4 bg-primary/5">
+              <Card className="mt-4 bg-secondary border-border">
                 <CardContent className="pt-4">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 rounded-xl bg-primary/10 text-primary"><Sparkles className="w-5 h-5" /></div>
+                    <div className="p-2 rounded-lg bg-white border border-border text-primary shrink-0"><Lightbulb className="w-5 h-5" aria-hidden="true" /></div>
                     <div>
-                      <p className="text-sm font-semibold">Butuh Bantuan?</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="text-sm font-semibold text-ink">Butuh Bantuan?</p>
+                      <p className="text-xs text-ink-secondary">
                         Optimasi konten resumemu agar lebih sesuai dengan target lowongan
                       </p>
                     </div>
@@ -3634,13 +3701,13 @@ export function ResumeBuilder() {
 
       {/* T6: aksi cetak mengambang di bawah layar kecil, agar tombol export
           tidak jatuh di bawah seluruh form. Disembunyikan di layar lg+. */}
-      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-card border-t border-border shadow-[0_-8px_24px_rgba(0,0,0,0.12)] px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-border shadow-lift px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <Button
           className="w-full gap-2 h-12 text-base"
           onClick={startPrintFlow}
           disabled={exportingPdf}
         >
-          {exportingPdf ? <Loader2 className="w-5 h-5 animate-spin" /> : <Download className="w-5 h-5" />}
+          {exportingPdf ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : <Download className="w-5 h-5" aria-hidden="true" />}
           {exportingPdf ? "Menyiapkan PDF..." : "Cetak / Simpan PDF"}
         </Button>
       </div>

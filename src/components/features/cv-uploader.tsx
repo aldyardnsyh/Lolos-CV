@@ -7,8 +7,8 @@ import {
   Loader2,
   CheckCircle2,
   AlertCircle,
-  Sparkles,
-  Zap,
+  PenLine,
+  Gauge,
   ScanText,
   AlertTriangle,
   RefreshCw,
@@ -264,12 +264,21 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
         onDragLeave={() => setDragOver(false)}
         onDrop={handleDrop}
         onClick={() => !extracting && inputRef.current?.click()}
+        onKeyDown={(e) => {
+          if (!extracting && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault()
+            inputRef.current?.click()
+          }
+        }}
+        role="button"
+        tabIndex={extracting ? -1 : 0}
+        aria-label="Pilih atau seret file CV untuk diunggah"
         className={cn(
-          "relative cursor-pointer rounded-xl border-2 border-dashed p-6 sm:p-8 text-center transition-all",
+          "relative cursor-pointer rounded-xl border-2 border-dashed p-6 sm:p-8 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           extracting && "pointer-events-none opacity-90",
           dragOver
-            ? "border-primary bg-primary/5"
-            : "border-border hover:border-primary/50 hover:bg-accent/50"
+            ? "border-primary bg-secondary"
+            : "border-border bg-white hover:border-[#90CAF9] hover:bg-canvas"
         )}
       >
         <input
@@ -296,23 +305,23 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
         ) : (
           <div className="space-y-2">
             <div className="flex justify-center">
-              <div className="p-3 rounded-xl bg-primary/10 text-primary">
-                <Upload className="w-6 h-6" />
+              <div className="p-3 rounded-lg bg-secondary border border-border text-primary">
+                <Upload className="w-6 h-6" aria-hidden="true" />
               </div>
             </div>
-            <p className="text-sm font-medium">
+            <p className="text-sm font-semibold text-ink">
               {file ? file.name : "Upload CV (PDF, DOCX, TXT, atau Gambar Scan)"}
             </p>
-            <p className="text-xs text-muted-foreground">
-              Seret file ke sini atau klik untuk memilih — diproses instan di browser tanpa API key
+            <p className="text-xs text-ink-secondary">
+              Seret file ke sini atau klik untuk memilih. Diproses instan di browser tanpa API key.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-1.5 pt-1">
-              <Badge variant="outline" className="text-[10px] font-normal">
-                <Zap className="w-3 h-3 mr-1 text-emerald-600" />
-                PDF & DOCX &lt; 150ms
+              <Badge variant="outline" className="text-[11px] font-normal gap-1">
+                <Gauge className="w-3 h-3 text-success" aria-hidden="true" />
+                PDF &amp; DOCX &lt; 150ms
               </Badge>
-              <Badge variant="outline" className="text-[10px] font-normal">
-                <ScanText className="w-3 h-3 mr-1 text-blue-600" />
+              <Badge variant="outline" className="text-[11px] font-normal gap-1">
+                <ScanText className="w-3 h-3 text-primary" aria-hidden="true" />
                 Auto OCR Scan / Foto
               </Badge>
             </div>
@@ -321,12 +330,12 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
       </div>
 
       {error && (
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
-          <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-danger-bg border border-danger-border">
+          <AlertCircle className="w-5 h-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
           <div className="flex-1 min-w-0 space-y-2">
-            <p className="text-sm text-red-700 dark:text-red-300">{error}</p>
+            <p className="text-sm text-danger-text">{error}</p>
             {onClose && (
-              <Button variant="outline" size="sm" onClick={onClose}>
+              <Button variant="outline" size="sm" onClick={onClose} className="bg-white">
                 Isi Manual di Builder
               </Button>
             )}
@@ -335,22 +344,22 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
       )}
 
       {data && parsedResult && extractedDoc && (
-        <Card className="border-emerald-200 dark:border-emerald-800 bg-emerald-50/50 dark:bg-emerald-950/20">
+        <Card className="border-success-border bg-success-bg">
           <CardContent className="pt-4 space-y-3.5">
             {/* Header + Badges */}
             <div className="flex flex-wrap items-start justify-between gap-2">
               <div className="flex items-start gap-2.5 min-w-0">
-                <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400 shrink-0">
-                  <CheckCircle2 className="w-5 h-5" />
+                <div className="p-2 rounded-lg bg-white border border-success-border text-success shrink-0">
+                  <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">
+                  <p className="text-sm font-semibold text-ink">
                     {aiRefined
                       ? "Data CV disempurnakan dengan AI"
                       : `Data berhasil dibaca dalam ${formatDuration(totalDurationMs)}`}
                   </p>
-                  <p className="text-xs text-emerald-700/80 dark:text-emerald-300/80">
-                    {countPopulatedFields(data)} entri & field terdeteksi ·{" "}
+                  <p className="text-xs text-ink-secondary">
+                    {countPopulatedFields(data)} entri &amp; field terdeteksi &middot;{" "}
                     {extractedDoc.pageCount} halaman
                   </p>
                 </div>
@@ -360,7 +369,7 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
                 <Badge variant="secondary" className="text-[11px]">
                   {methodLabel(extractedDoc.method, aiRefined)}
                 </Badge>
-                <Badge variant="outline" className="text-[11px] uppercase">
+                <Badge variant="outline" className="text-[11px] bg-white">
                   {parsedResult.detectedLang}
                 </Badge>
                 <Badge
@@ -371,7 +380,7 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
                         ? "warning"
                         : "outline"
                   }
-                  className="text-[11px]"
+                  className="text-[11px] bg-white"
                 >
                   Akurasi {parsedResult.confidence}%
                 </Badge>
@@ -379,14 +388,14 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
             </div>
 
             {/* Personal Info Preview */}
-            <div className="rounded-lg border border-border/60 bg-background/80 p-3 space-y-1 text-xs">
+            <div className="rounded-lg border border-border bg-white p-3 space-y-1 text-xs">
               {data.personalInfo.fullName && (
-                <p className="font-semibold text-sm text-foreground">
+                <p className="font-semibold text-sm text-ink">
                   {data.personalInfo.fullName}
                 </p>
               )}
               {data.personalInfo.headline && (
-                <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                <p className="text-[11px] text-ink-secondary">
                   {data.personalInfo.headline}
                 </p>
               )}
@@ -411,7 +420,7 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
 
             {/* Complete Section Breakdown */}
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-              <StatChip label="Ringkasan" value={data.summary ? "Terisi" : "—"} active={Boolean(data.summary)} />
+              <StatChip label="Ringkasan" value={data.summary ? "Terisi" : "Belum"} active={Boolean(data.summary)} />
               <StatChip label="Pengalaman" value={`${data.experiences.length}`} active={data.experiences.length > 0} />
               <StatChip label="Proyek" value={`${data.projects.length}`} active={data.projects.length > 0} />
               <StatChip label="Pendidikan" value={`${data.education.length}`} active={data.education.length > 0} />
@@ -437,13 +446,13 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
 
             {/* Warnings / Low Confidence Notice */}
             {(parsedResult.warnings.length > 0 || lowConfidence) && !aiRefined && (
-              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200">
-                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-600 dark:text-amber-400" />
+              <div className="flex items-start gap-2.5 p-3 rounded-lg bg-warning-bg border border-warning-border text-xs text-ink">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-warning-text" aria-hidden="true" />
                 <div className="space-y-1">
                   {parsedResult.warnings.map((w, idx) => (
                     <p key={idx}>{w}</p>
                   ))}
-                  <p className="text-amber-700/90 dark:text-amber-300/90">
+                  <p className="text-ink-secondary">
                     {hasApiKey
                       ? "Kamu tetap bisa langsung terapkan sekarang, atau klik \"Sempurnakan dengan AI\" untuk merapikan layout kompleks."
                       : "Kamu tetap bisa langsung terapkan sekarang dan rapikan bagian yang kurang di form Builder."}
@@ -453,8 +462,8 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
             )}
 
             {aiError && (
-              <div className="flex items-start gap-2 p-2.5 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 text-xs text-red-700 dark:text-red-300">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-2 p-2.5 rounded-lg bg-danger-bg border border-danger-border text-xs text-danger-text">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
                 <span>{aiError}</span>
               </div>
             )}
@@ -471,24 +480,21 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
                   })
                 }
               >
-                <FileText className="w-4 h-4" />
+                <FileText className="w-4 h-4" aria-hidden="true" />
                 Terapkan Data ke Builder
               </Button>
 
               {hasApiKey && !aiRefined && (
                 <Button
                   variant={lowConfidence ? "default" : "outline"}
-                  className={cn(
-                    "gap-2 sm:w-auto",
-                    lowConfidence && "bg-blue-600 hover:bg-blue-700 text-white"
-                  )}
+                  className="gap-2 sm:w-auto"
                   onClick={handleRefineWithAi}
                   disabled={aiRefining}
                 >
                   {aiRefining ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
                   ) : (
-                    <Sparkles className="w-4 h-4" />
+                    <PenLine className="w-4 h-4" aria-hidden="true" />
                   )}
                   {aiRefining ? "Menyempurnakan..." : "Sempurnakan dengan AI"}
                 </Button>
@@ -500,7 +506,7 @@ export function CVUploader({ onApply, onClose }: CVUploaderProps) {
                 className="gap-1.5 text-xs sm:h-11"
                 onClick={() => inputRef.current?.click()}
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
                 Ganti File
               </Button>
             </div>
@@ -525,12 +531,12 @@ function StatChip({
       className={cn(
         "rounded-lg border px-2.5 py-1.5 flex items-center justify-between gap-1",
         active
-          ? "border-emerald-200/80 dark:border-emerald-800/60 bg-background/90 text-foreground"
-          : "border-border/40 bg-muted/30 text-muted-foreground"
+          ? "border-success-border bg-white text-ink"
+          : "border-border bg-muted text-muted-foreground"
       )}
     >
       <span className="truncate">{label}</span>
-      <span className={cn("font-semibold shrink-0", active && "text-emerald-700 dark:text-emerald-400")}>
+      <span className={cn("font-semibold shrink-0", active && "text-success-text")}>
         {value}
       </span>
     </div>
