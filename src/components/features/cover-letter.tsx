@@ -414,12 +414,27 @@ function buildManualLetter(
   return lines.join("\n")
 }
 
-// Kop surat otomatis dari header CV (tampil di editor maupun saat dicetak ke PDF)
-function CoverLetterHeader({ resume, forPrint = false }: { resume: ResumeData; forPrint?: boolean }) {
+// Kop surat otomatis dari header CV + info tujuan posisi & perusahaan
+// (tampil di editor maupun saat dicetak ke PDF)
+function CoverLetterHeader({
+  resume,
+  position,
+  company,
+  lang,
+  forPrint = false,
+}: {
+  resume: ResumeData
+  position: string
+  company: string
+  lang: "id" | "en"
+  forPrint?: boolean
+}) {
   const pi = resume.personalInfo
   const contacts = [pi.location, pi.phone && `P: ${pi.phone}`, pi.email].filter(Boolean).join(" | ")
   const links = [pi.linkedin, pi.portfolio, pi.github].filter(Boolean).join(" | ")
-  if (!pi.fullName.trim() && !contacts && !links) return null
+  const cleanPos = position.trim()
+  const cleanComp = company.trim()
+  if (!pi.fullName.trim() && !contacts && !links && !cleanPos && !cleanComp) return null
 
   return (
     <div
@@ -448,6 +463,29 @@ function CoverLetterHeader({ resume, forPrint = false }: { resume: ResumeData; f
           {links}
         </p>
       )}
+      {(cleanPos || cleanComp) && (
+        <div
+          className={cn(
+            "cl-target-meta",
+            forPrint
+              ? "mt-2.5 pt-2 border-t border-gray-300 text-[10.5px] text-gray-800 space-y-0.5"
+              : "mt-3 pt-2.5 border-t border-border/70 flex flex-wrap gap-x-5 gap-y-1 text-xs text-ink",
+          )}
+        >
+          {cleanComp && (
+            <p>
+              <span className="font-semibold">{lang === "en" ? "To:" : "Tujuan:"}</span>{" "}
+              {lang === "en" ? `${cleanComp} Hiring Team` : `Tim Rekrutmen ${cleanComp}`}
+            </p>
+          )}
+          {cleanPos && (
+            <p>
+              <span className="font-semibold">{lang === "en" ? "Re:" : "Posisi:"}</span>{" "}
+              {lang === "en" ? `Application for ${cleanPos}` : `Lamaran ${cleanPos}`}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   )
 }
@@ -468,10 +506,16 @@ export function CoverLetter() {
   const [showOverwriteConfirm, setShowOverwriteConfirm] = useState(false)
   const [toast, setToast] = useState<{ show: boolean; message: string; type: "success" | "error" }>({ show: false, message: "", type: "success" })
   const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const lastAutoLetterRef = useRef<string | null>(null)
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const showToast = (message: string, type: "success" | "error" = "success") => {
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current)
     setToast({ show: true, message, type })
-    setTimeout(() => setToast({ show: false, message: "", type: "success" }), 3500)
+    toastTimerRef.current = setTimeout(() => {
+      toastTimerRef.current = null
+      setToast({ show: false, message: "", type: "success" })
+    }, 3500)
   }
 
   useEffect(() => {
@@ -527,6 +571,28 @@ export function CoverLetter() {
     }
   }, [])
 
+  // Sinkronkan posisi, perusahaan, dan bahasa secara live bila isi surat masih
+  // berupa draf otomatis (belum disunting manual) atau masih menyisakan placeholder.
+  useEffect(() => {
+    if (!resume || !letter.trim()) return
+    if (lastAutoLetterRef.current !== null && letter === lastAutoLetterRef.current) {
+      const updated = buildManualLetter(resume, position, company, job, letterLang)
+      if (updated !== letter) {
+        lastAutoLetterRef.current = updated
+        setLetter(updated)
+      }
+      return
+    }
+    const cleanPos = position.trim()
+    if (cleanPos && (letter.includes("[Posisi yang dilamar]") || letter.includes("[Target Position]"))) {
+      setLetter((prev) =>
+        prev
+          .replace(/\[Posisi yang dilamar\]/g, cleanPos)
+          .replace(/\[Target Position\]/g, cleanPos),
+      )
+    }
+  }, [position, company, letterLang, resume, job, letter])
+
   // Auto-grow textarea mengikuti tinggi isi sampai batas nyaman, lalu scroll aktif.
   useEffect(() => {
     const el = textareaRef.current
@@ -554,6 +620,7 @@ export function CoverLetter() {
     try {
       const effectiveJob = buildEffectiveJob(job, position, company)
       const text = await generateCoverLetter(resume, effectiveJob, letterLang, isRewrite ? letter.trim() : undefined)
+      lastAutoLetterRef.current = null
       setLetter(text)
       showToast(
         isRewrite
@@ -575,7 +642,9 @@ export function CoverLetter() {
       showToast("Isi CV-mu dulu di builder, lalu kerangka surat bisa dibuat.", "error")
       return
     }
-    setLetter(buildManualLetter(resume, position, company, job, letterLang))
+    const generated = buildManualLetter(resume, position, company, job, letterLang)
+    lastAutoLetterRef.current = generated
+    setLetter(generated)
     showToast("Kerangka surat dibuat dari data CV. Silakan sesuaikan redaksinya.")
   }
 
@@ -603,6 +672,7 @@ export function CoverLetter() {
     try {
       const clone = source.cloneNode(true) as HTMLElement
       clone.id = "cover-letter-print"
+      clone.removeAttribute("aria-hidden")
       clone.style.position = "absolute"
       clone.style.left = "0"
       clone.style.top = "0"
@@ -612,9 +682,13 @@ export function CoverLetter() {
       document.body.appendChild(clone)
       if (hadDarkClass) htmlEl.classList.remove("dark")
 
-      document.title = sanitizePdfTitle(
-        `${resume?.personalInfo.fullName || "Surat Lamaran"} - Surat Lamaran`
-      )
+      const titleParts = [
+        resume?.personalInfo.fullName?.trim() || "Cover Letter",
+        letterLang === "en" ? "Cover Letter" : "Surat Lamaran",
+        position.trim(),
+        company.trim(),
+      ].filter(Boolean)
+      document.title = sanitizePdfTitle(titleParts.join(" - "))
       window.print()
 
       setTimeout(() => {
@@ -843,7 +917,7 @@ export function CoverLetter() {
                   </span>
                 </div>
                 <div className="rounded-xl border border-input bg-white overflow-hidden focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
-                  {resume && <CoverLetterHeader resume={resume} />}
+                  {resume && <CoverLetterHeader resume={resume} position={position} company={company} lang={letterLang} />}
                   <textarea
                     id="cl-letter"
                     ref={textareaRef}
@@ -882,7 +956,7 @@ export function CoverLetter() {
               </div>
               <p className="text-xs text-muted-foreground">
                 {hasApiKey
-                  ? "Mesin AI aktif — AI bisa menulis surat yang lebih natural & persuasif dari awal, atau menulis ulang kerangka manual agar redaksinya lebih rapi. Semua fakta tetap berasal dari CV kamu."
+                  ? "Mesin AI aktif. AI bisa menulis surat yang lebih natural & persuasif dari awal, atau menulis ulang kerangka manual agar redaksinya lebih rapi. Semua fakta tetap berasal dari CV kamu."
                   : "Semua fakta di surat diambil dari data CV kamu, tidak ada pengalaman yang dikarang. Aktifkan Mesin AI jika ingin redaksi ditulis ulang lebih natural menyesuaikan lowongan."}
               </p>
             </CardContent>
@@ -893,7 +967,7 @@ export function CoverLetter() {
       {/* Node tersembunyi yang di-clone saat print: kop surat dari header CV +
           isi cover letter modern, hitam putih ATS-safe (styling di globals.css). */}
       <div id="cover-letter-print" className="hidden" aria-hidden="true">
-        {resume && <CoverLetterHeader resume={resume} forPrint />}
+        {resume && <CoverLetterHeader resume={resume} position={position} company={company} lang={letterLang} forPrint />}
         <div className="cl-letter-body" style={{ whiteSpace: "pre-wrap" }}>{letter}</div>
       </div>
     </section>

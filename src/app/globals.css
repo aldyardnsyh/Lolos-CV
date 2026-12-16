@@ -286,6 +286,14 @@ html {
     margin-top: 4px !important;
     line-height: 1.45 !important;
   }
+  #cover-letter-print .cl-target-meta {
+    margin-top: 10px !important;
+    padding-top: 8px !important;
+    border-top: 1px solid #d1d5db !important;
+    font-size: 10.5px !important;
+    color: #1f2937 !important;
+    line-height: 1.45 !important;
+  }
   #cover-letter-print .cl-letter-body {
     color: #111111 !important;
     font-size: 11.5px !important;
