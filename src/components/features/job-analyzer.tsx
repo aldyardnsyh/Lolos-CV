@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react"
 import {
   Link2, Loader2, Building2, MapPin, Briefcase, ListChecks, Star, AlertCircle,
-  Copy, CheckCircle2, ClipboardPaste, Wand2, AlertTriangle, X,
+  Copy, CheckCircle2, ClipboardPaste, FilePlus2, AlertTriangle, X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -15,14 +15,6 @@ import { analyzeJobPosting, analyzeJobText, extractKeyPoints, generateSampleResu
 import { buildMockSampleResume } from "@/lib/sample-mock"
 import { useSampleGenerating } from "@/lib/sample-generation"
 import type { JobPosting } from "@/types"
-
-const sourceColors: Record<string, string> = {
-  linkedin: "bg-[#0A66C2]",
-  jobstreet: "bg-[#F05A28]",
-  glints: "bg-[#4A90D9]",
-  company: "bg-primary",
-  other: "bg-primary",
-}
 
 const sourceNames: Record<string, string> = {
   linkedin: "LinkedIn",
@@ -182,6 +174,7 @@ export function JobAnalyzer() {
 
       setResult(jobData)
       safeLocalSet("job_analysis", JSON.stringify(jobData))
+      window.dispatchEvent(new Event("job_analysis_updated"))
 
       const hasStructuredContent =
         jobData.keyRequirements.length > 0 ||
@@ -282,29 +275,29 @@ Deskripsi: ${result.description}${reqText}${benText}`
   }
 
   return (
-    <section id="job-analyzer" className="py-24 relative">
+    <section id="job-analyzer" className="bg-white py-20 md:py-28">
       {showReplaceConfirm && (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-[overlay-in_.2s_ease-out]"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0F1E36]/60 p-4 animate-[overlay-in_180ms_ease-out]"
           onClick={() => setShowReplaceConfirm(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6 animate-[modal-in_.25s_ease-out]"
+            className="relative w-full max-w-md rounded-xl bg-white border border-border shadow-lift p-6 animate-[modal-in_200ms_ease-out]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowReplaceConfirm(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="absolute top-4 right-4 p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Batal"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
             <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/40 text-amber-600 shrink-0">
-                <AlertTriangle className="w-5 h-5" />
+              <div className="p-2.5 rounded-lg bg-warning-bg text-warning-text border border-warning-border shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-bold">Ganti isi CV kamu?</h3>
+                <h3 className="font-display text-lg font-semibold text-ink">Ganti isi CV kamu?</h3>
                 <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                   Generate Sample CV akan menimpa semua data CV yang sudah kamu isi. Data saat ini dibackup otomatis dan bisa diurungkan lewat tombol &quot;Urungkan generate terakhir&quot; di editor.
                 </p>
@@ -315,35 +308,28 @@ Deskripsi: ${result.description}${reqText}${benText}`
                 Batal
               </Button>
               <Button className="flex-1 gap-2" onClick={() => (result ? performBuildResume() : performBuildResume(readStoredJob()))} disabled={generatingFromJob}>
-                <Wand2 className="w-4 h-4" />
+                <FilePlus2 className="w-4 h-4" aria-hidden="true" />
                 Generate &amp; Ganti
               </Button>
             </div>
           </div>
         </div>
       )}
-      <div className="absolute inset-0 bg-primary/5 pointer-events-none" />
-
-      <div className="container relative max-w-4xl">
-        <div className="text-center mb-10">
-          <div className="flex justify-center mb-4">
-            <div className="p-4 rounded-2xl bg-primary text-white shadow-xl">
-              <Link2 className="w-8 h-8" />
-            </div>
+      <div className="container max-w-4xl">
+        <div className="border-t border-border pt-4 mb-10 max-w-3xl">
+          <div className="flex items-baseline gap-3">
+            <span className="font-display text-sm font-semibold tabular-nums text-[#1565C0]">05</span>
+            <h2 className="font-display text-3xl md:text-4xl font-bold tracking-[-0.02em] text-balance">
+              Analisis Lowongan Kerja
+            </h2>
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold font-display mb-4">
-            Analisis{" "}
-            <span className="text-primary">
-              Lowongan Kerja
-            </span>
-          </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+          <p className="mt-3 max-w-[62ch] text-[17px] leading-relaxed text-ink-secondary">
             Tempel URL lowongan dari LinkedIn, JobStreet, Glints, atau website perusahaan.
             Persyaratannya terurai otomatis, mulai dari syarat wajib, penting, sampai nilai tambah.
           </p>
         </div>
 
-        <Card className="border-border/50 mb-8">
+        <Card className="mb-8">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <Link2 className="w-5 h-5 text-primary" />
@@ -353,25 +339,26 @@ Deskripsi: ${result.description}${reqText}${benText}`
               <button
                 onClick={() => setInputMode("url")}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                  "px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   inputMode === "url"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground hover:bg-muted/80",
+                    ? "border-primary bg-secondary text-secondary-foreground"
+                    : "border-border bg-white text-ink-secondary hover:border-[#90CAF9] hover:text-ink",
                 )}
               >
-                <Link2 className="w-3 h-3 inline mr-1" />
+                <Link2 className="w-3 h-3 inline mr-1" aria-hidden="true" />
                 URL
               </button>
               <button
+                type="button"
                 onClick={() => setInputMode("paste")}
                 className={cn(
-                  "px-3 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                  "px-3 py-1.5 rounded-md border text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                   inputMode === "paste"
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground hover:bg-muted/80",
+                    ? "border-primary bg-secondary text-secondary-foreground"
+                    : "border-border bg-white text-ink-secondary hover:border-[#90CAF9] hover:text-ink",
                 )}
               >
-                <ClipboardPaste className="w-3 h-3 inline mr-1" />
+                <ClipboardPaste className="w-3 h-3 inline mr-1" aria-hidden="true" />
                 Tempel Teks
               </button>
             </div>
@@ -398,7 +385,7 @@ Deskripsi: ${result.description}${reqText}${benText}`
             ) : (
               <div className="space-y-3">
                 <textarea
-                  className="w-full min-h-[180px] rounded-xl border-2 border-border bg-background p-3 text-sm resize-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
+                  className="w-full min-h-[180px] rounded-lg border border-input bg-white p-3 text-sm resize-none placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 transition-colors"
                   placeholder={"Copy-paste deskripsi lowongan kerja di sini...\n\nContoh:\nPosition: Software Engineer\nCompany: PT Maju Jaya\nLocation: Jakarta\n\nRequirements:\n- 3+ years experience in React\n- Familiar with TypeScript\n..."}
                   value={pasteText}
                   onChange={(e) => setPasteText(e.target.value)}
@@ -413,13 +400,13 @@ Deskripsi: ${result.description}${reqText}${benText}`
               </div>
             )}
             {!hasApiKey ? (
-              <p className="text-xs text-amber-500 mt-2 flex items-center gap-1.5">
-                <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+              <p className="text-xs text-warning-text mt-2 flex items-center gap-1.5">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 API key belum dikonfigurasi. Isi di menu Konfigurasi API, lalu fitur ini otomatis siap dipakai.
               </p>
             ) : (
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 mt-2 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+              <p className="text-xs text-success mt-2 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 API sudah dikonfigurasi. Fitur ini siap digunakan.
               </p>
             )}
@@ -427,25 +414,26 @@ Deskripsi: ${result.description}${reqText}${benText}`
         </Card>
 
         {error && (
-          <Card role="alert" className="border-red-500/30 bg-red-50/50 dark:bg-red-950/20 mb-8">
+          <Card role="alert" className="border-danger-border bg-danger-bg mb-8">
             <CardContent className="pt-6">
               <div className="flex items-start gap-3">
-                <AlertCircle className="w-5 h-5 text-red-500 shrink-0 mt-0.5" />
+                <AlertCircle className="w-5 h-5 text-danger shrink-0 mt-0.5" aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
+                  <p className="text-sm text-danger-text">{error}</p>
                   {error.startsWith(API_NOT_CONFIGURED_PREFIX) && (
                     <div className="mt-3 flex flex-col items-start gap-1.5">
                       <Button
+                        type="button"
                         variant="outline"
                         size="sm"
                         onClick={handleDemoBuild}
                         disabled={generatingFromJob}
-                        className="gap-2 border-amber-500/60 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/30"
+                        className="gap-2 bg-white"
                       >
-                        <Wand2 className="w-4 h-4" />
+                        <FilePlus2 className="w-4 h-4" aria-hidden="true" />
                         Coba Tanpa API Key (Mode Demo)
                       </Button>
-                      <p className="text-xs text-muted-foreground">Hasil demo pakai contoh data, gratis tanpa kunci.</p>
+                      <p className="text-xs text-ink-secondary">Hasil demo pakai contoh data, gratis tanpa kunci.</p>
                     </div>
                   )}
                 </div>
@@ -455,40 +443,40 @@ Deskripsi: ${result.description}${reqText}${benText}`
         )}
 
         {result && (
-          <Card className="border-border/50 mb-8">
+          <Card className="mb-8">
             <CardHeader>
-              <div className="flex items-start justify-between">
+              <div className="flex items-start justify-between gap-3">
                 <div>
                   <CardTitle className="flex items-center gap-2 text-lg">
-                    <Building2 className="w-5 h-5 text-primary" />
+                    <Building2 className="w-5 h-5 text-primary" aria-hidden="true" />
                     {result.companyName}
                   </CardTitle>
-                  <CardDescription className="flex items-center gap-2 mt-1">
-                    <Briefcase className="w-4 h-4" />
+                  <CardDescription className="flex flex-wrap items-center gap-2 mt-1">
+                    <Briefcase className="w-4 h-4 shrink-0" aria-hidden="true" />
                     {result.position}
-                    <span className="text-muted-foreground/50">|</span>
-                    <MapPin className="w-4 h-4" />
+                    <span className="text-border" aria-hidden="true">|</span>
+                    <MapPin className="w-4 h-4 shrink-0" aria-hidden="true" />
                     {result.location || "Tidak disebutkan"}
                   </CardDescription>
                 </div>
-                <div className="flex items-center gap-2">
-                  <Badge className={cn("text-white", sourceColors[result.source] || sourceColors.other)}>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge variant="secondary">
                     {sourceNames[result.source] || "Other"}
                   </Badge>
-                  <Button variant="ghost" size="icon" onClick={handleCopyResult} title="Copy hasil">
-                    {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
+                  <Button type="button" variant="ghost" size="icon" onClick={handleCopyResult} title="Copy hasil" aria-label="Salin hasil analisis">
+                    {copied ? <CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" /> : <Copy className="w-4 h-4" aria-hidden="true" />}
                   </Button>
                 </div>
               </div>
             </CardHeader>
             <CardContent className="space-y-6">
               {result.keyRequirements.length === 0 && result.responsibilities.length === 0 && (
-                <div className="rounded-xl border border-amber-300/60 bg-amber-50/70 dark:bg-amber-950/20 dark:border-amber-800/60 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+                <div className="rounded-xl border border-warning-border bg-warning-bg p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                   <div className="flex items-start gap-2.5">
-                    <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <div className="text-xs leading-relaxed text-amber-900 dark:text-amber-200">
+                    <AlertCircle className="w-4 h-4 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
+                    <div className="text-xs leading-relaxed text-ink">
                       <p className="font-semibold">Persyaratan lowongan tidak terbaca otomatis dari halaman ini.</p>
-                      <p className="mt-0.5 text-amber-800/90 dark:text-amber-300/90">
+                      <p className="mt-0.5 text-ink-secondary">
                         Kami sengaja tidak mengarang persyaratan dari judul atau URL saja. Buka lowongannya di browser, salin teks deskripsi lengkapnya, lalu gunakan tab &quot;Tempel Teks&quot; untuk hasil akurat.
                       </p>
                     </div>
@@ -498,29 +486,29 @@ Deskripsi: ${result.description}${reqText}${benText}`
                     variant="outline"
                     size="sm"
                     onClick={() => setInputMode("paste")}
-                    className="gap-1.5 shrink-0 border-amber-400/70 text-amber-800 dark:text-amber-200 hover:bg-amber-100/70 dark:hover:bg-amber-900/40"
+                    className="gap-1.5 shrink-0 bg-white"
                   >
-                    <ClipboardPaste className="w-3.5 h-3.5" />
+                    <ClipboardPaste className="w-3.5 h-3.5" aria-hidden="true" />
                     Pindah ke Tempel Teks
                   </Button>
                 </div>
               )}
-              <div className="rounded-xl border border-primary/30 bg-primary/5 p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+              <div className="rounded-xl border border-border bg-secondary p-4 flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
                 <div>
-                  <p className="text-sm font-semibold flex items-center gap-2">
-                    <Wand2 className="w-4 h-4 text-primary" />
+                  <p className="text-sm font-semibold text-ink flex items-center gap-2">
+                    <FilePlus2 className="w-4 h-4 text-primary" aria-hidden="true" />
                     Langkah berikutnya
                   </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <p className="text-xs text-ink-secondary mt-0.5">
                     Buat resume contoh yang langsung match dengan lowongan ini.
                   </p>
                 </div>
-                <Button onClick={handleBuildResume} disabled={generatingFromJob} className="gap-2 shrink-0">
-                  {generatingFromJob ? <><Loader2 className="w-4 h-4 animate-spin" /> Membuat...</> : <><Wand2 className="w-4 h-4" /> Generate Sample CV</>}
+                <Button type="button" onClick={handleBuildResume} disabled={generatingFromJob} className="gap-2 shrink-0">
+                  {generatingFromJob ? <><Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" /> Membuat...</> : <><FilePlus2 className="w-4 h-4" aria-hidden="true" /> Generate Sample CV</>}
                 </Button>
               </div>
               {ctaMessage && (
-                <div className={cn("text-xs rounded-lg p-3 border", ctaMessage.type === "success" ? "text-emerald-700 bg-emerald-50 border-emerald-200 dark:text-emerald-300 dark:bg-emerald-950/30 dark:border-emerald-800" : "text-red-700 bg-red-50 border-red-200 dark:text-red-300 dark:bg-red-950/30 dark:border-red-800")}>
+                <div className={cn("text-xs rounded-lg p-3 border", ctaMessage.type === "success" ? "text-success-text bg-success-bg border-success-border" : "text-danger-text bg-danger-bg border-danger-border")}>
                   {ctaMessage.text}
                 </div>
               )}
@@ -621,7 +609,7 @@ Deskripsi: ${result.description}${reqText}${benText}`
                               <span className="text-xs font-medium text-muted-foreground">Latar belakang diutamakan: </span>
                               <div className="flex flex-wrap gap-1 mt-1">
                                 {stream.preferredBackgrounds.map((bg, j) => (
-                                  <Badge key={j} variant="outline" className="text-[10px]">
+                                  <Badge key={j} variant="outline" className="text-[11px]">
                                     {bg}
                                   </Badge>
                                 ))}
@@ -635,8 +623,8 @@ Deskripsi: ${result.description}${reqText}${benText}`
                 </div>
               )}
 
-              <div className="bg-primary/5 rounded-xl p-4">
-                <p className="text-xs text-muted-foreground">
+              <div className="bg-muted rounded-xl p-4">
+                <p className="text-xs text-ink-secondary">
                   Hasil analisis tersimpan dan bisa digunakan di fitur ATS Optimizer. Data hanya disimpan di browser lokal.
                 </p>
               </div>
@@ -647,24 +635,26 @@ Deskripsi: ${result.description}${reqText}${benText}`
         {result && rawText && (
           <div className="mb-8">
             <button
+              type="button"
               onClick={() => setShowRawText(!showRawText)}
-              className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors mb-2"
+              aria-expanded={showRawText}
+              className="flex items-center gap-2 text-xs text-ink-secondary hover:text-ink transition-colors mb-2 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             >
-              <svg className={`w-3 h-3 transition-transform ${showRawText ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
+              <svg className={`w-3 h-3 transition-transform ${showRawText ? "rotate-90" : ""}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" /></svg>
               {showRawText ? "Sembunyikan" : "Lihat"} teks sumber
-              <span className="text-[10px] text-muted-foreground/50">{rawText.length} karakter</span>
+              <span className="text-muted-foreground">{rawText.length} karakter</span>
             </button>
             {showRawText && (
-              <pre className="text-xs text-muted-foreground leading-relaxed whitespace-pre-wrap bg-muted/30 border border-border/50 rounded-xl p-4 max-h-[400px] overflow-y-auto">{rawText}</pre>
+              <pre className="text-xs text-ink-secondary leading-relaxed whitespace-pre-wrap bg-muted border border-border rounded-xl p-4 max-h-[400px] overflow-y-auto">{rawText}</pre>
             )}
           </div>
         )}
 
         {keyPoints && (
-          <Card className="border-border/50">
+          <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-lg">
-                <Star className="w-5 h-5 text-amber-500" />
+                <Star className="w-5 h-5 text-primary" aria-hidden="true" />
                 Key Points yang Dibutuhkan
               </CardTitle>
               <CardDescription>
@@ -675,12 +665,12 @@ Deskripsi: ${result.description}${reqText}${benText}`
               {keyPoints.critical.length > 0 && (
                 <div>
                   <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                    <Badge variant="destructive" className="text-[10px] px-1.5 py-0">WAJIB</Badge>
+                    <Badge variant="destructive" className="text-[11px] px-1.5 py-0">WAJIB</Badge>
                     Critical Requirements
                   </h4>
                   <div className="space-y-3">
                     {keyPoints.critical.map((point, i) => (
-                      <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-red-50 dark:bg-red-950/20 border border-red-100 dark:border-red-900/30">
+                      <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-danger-bg border border-danger-border">
                         <Progress value={100} className="w-1 h-8" variant="danger" />
                         <span className="text-sm font-medium">{point}</span>
                       </div>
@@ -692,12 +682,12 @@ Deskripsi: ${result.description}${reqText}${benText}`
               {keyPoints.important.length > 0 && (
                 <div>
                   <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                    <Badge variant="warning" className="text-[10px] px-1.5 py-0">PENTING</Badge>
+                    <Badge variant="warning" className="text-[11px] px-1.5 py-0">PENTING</Badge>
                     Important Requirements
                   </h4>
                   <div className="space-y-3">
                     {keyPoints.important.map((point, i) => (
-                      <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30">
+                      <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-warning-bg border border-warning-border">
                         <Progress value={75} className="w-1 h-8" variant="warning" />
                         <span className="text-sm">{point}</span>
                       </div>
@@ -709,14 +699,14 @@ Deskripsi: ${result.description}${reqText}${benText}`
               {keyPoints.niceToHave.length > 0 && (
                 <div>
                   <h4 className="font-semibold text-sm mb-3 flex items-center gap-2">
-                    <Badge variant="secondary" className="text-[10px] px-1.5 py-0">NILAI TAMBAH</Badge>
+                    <Badge variant="secondary" className="text-[11px] px-1.5 py-0">NILAI TAMBAH</Badge>
                     Nice to Have
                   </h4>
                   <div className="space-y-3">
                     {keyPoints.niceToHave.map((point, i) => (
-                      <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-muted/50">
+                      <div key={i} className="flex items-center gap-3 p-3 rounded-xl bg-muted border border-border">
                         <Progress value={40} className="w-1 h-8" />
-                        <span className="text-sm text-muted-foreground">{point}</span>
+                        <span className="text-sm text-ink-secondary">{point}</span>
                       </div>
                     ))}
                   </div>

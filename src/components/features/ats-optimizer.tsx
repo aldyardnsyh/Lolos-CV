@@ -3,7 +3,7 @@
 import { useState, useCallback, useEffect } from "react"
 import Link from "next/link"
 import {
-  BarChart3, Loader2, CheckCircle2, XCircle, Lightbulb, TrendingUp, AlertTriangle, CloudOff, Wand2, X,
+  BarChart3, Loader2, CheckCircle2, XCircle, Lightbulb, TrendingUp, AlertTriangle, CloudOff, FilePlus2, X,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
@@ -389,9 +389,9 @@ export function AtsOptimizer() {
   }, [])
 
   const getScoreColor = (score: number) => {
-    if (score >= 80) return "text-emerald-500"
-    if (score >= 60) return "text-amber-500"
-    return "text-red-500"
+    if (score >= 80) return "text-success"
+    if (score >= 60) return "text-warning-text"
+    return "text-danger"
   }
 
   const getScoreVariant = (score: number) => {
@@ -408,29 +408,30 @@ export function AtsOptimizer() {
   }
 
   return (
-    <section id="ats-optimizer" className="py-24">
+    <section id="ats-optimizer" className="bg-white py-20 md:py-28">
       {showReplaceConfirm && (
         <div
-          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 animate-[overlay-in_.2s_ease-out]"
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0F1E36]/60 p-4 animate-[overlay-in_180ms_ease-out]"
           onClick={() => setShowReplaceConfirm(false)}
         >
           <div
-            className="relative w-full max-w-md rounded-2xl bg-card border border-border shadow-2xl p-6 animate-[modal-in_.25s_ease-out]"
+            className="relative w-full max-w-md rounded-xl bg-white border border-border shadow-lift p-6 animate-[modal-in_200ms_ease-out]"
             onClick={(e) => e.stopPropagation()}
           >
             <button
+              type="button"
               onClick={() => setShowReplaceConfirm(false)}
-              className="absolute top-4 right-4 p-1.5 rounded-md text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
+              className="absolute top-4 right-4 p-2 rounded-lg text-muted-foreground hover:bg-muted hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               aria-label="Batal"
             >
-              <X className="w-4 h-4" />
+              <X className="w-4 h-4" aria-hidden="true" />
             </button>
             <div className="flex items-start gap-3">
-              <div className="p-2.5 rounded-xl bg-amber-100 dark:bg-amber-950/40 text-amber-600 shrink-0">
-                <AlertTriangle className="w-5 h-5" />
+              <div className="p-2.5 rounded-lg bg-warning-bg text-warning-text border border-warning-border shrink-0">
+                <AlertTriangle className="w-5 h-5" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-bold">Ganti isi CV kamu?</h3>
+                <h3 className="font-display text-lg font-semibold text-ink">Ganti isi CV kamu?</h3>
                 <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                   Optimasi akan mengganti isi CV dengan versi hasil optimasi. Data saat ini dibackup otomatis dan bisa diurungkan lewat tombol &quot;Urungkan generate terakhir&quot; di editor.
                 </p>
@@ -445,7 +446,7 @@ export function AtsOptimizer() {
                 const storedJob = safeLocalGet("job_analysis")
                 if (storedResume && storedJob) performOptimize(storedResume, storedJob)
               }} disabled={optimizing}>
-                <Wand2 className="w-4 h-4" />
+                <FilePlus2 className="w-4 h-4" aria-hidden="true" />
                 Generate &amp; Ganti
               </Button>
             </div>
@@ -453,33 +454,28 @@ export function AtsOptimizer() {
         </div>
       )}
       <div className="container max-w-4xl">
-        <div className="text-center mb-10">
-          <div className="flex justify-center mb-4">
-            <div className="p-4 rounded-2xl bg-primary text-white shadow-xl">
-              <BarChart3 className="w-8 h-8" />
-            </div>
+        <div className="border-t border-border pt-4 mb-10 max-w-3xl">
+          <div className="flex items-baseline gap-3">
+            <span className="font-display text-sm font-semibold tabular-nums text-[#1565C0]">07</span>
+            <h2 className="font-display text-3xl md:text-4xl font-bold tracking-[-0.02em] text-balance">
+              Optimasi Skor ATS
+            </h2>
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold font-display mb-4">
-            Optimasi{" "}
-            <span className="text-primary">
-              Skor ATS
-            </span>
-          </h2>
-          <p className="text-muted-foreground text-lg max-w-2xl mx-auto">
+          <p className="mt-3 max-w-[62ch] text-[17px] leading-relaxed text-ink-secondary">
             Cek kecocokan kata kunci CV-mu dengan lowongan dan lihat bagian yang perlu diperkuat.
             {!hasApiKey && " (Contoh hasil, hubungkan API untuk skor real)"}
           </p>
-          <p className="mt-2 text-sm">
+          <p className="mt-3 text-sm">
             <Link
               href="/cv-ats-friendly"
-              className="text-primary hover:underline underline-offset-4"
+              className="font-semibold text-[#1565C0] underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 rounded-sm"
             >
               Pelajari cara kerja ATS
             </Link>
           </p>
         </div>
 
-        <Card className="border-border/50 mb-8">
+        <Card className="mb-8">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <TrendingUp className="w-5 h-5 text-primary" />
@@ -503,13 +499,13 @@ export function AtsOptimizer() {
         </Card>
 
         {error && (
-          <Card role="alert" className="border-amber-500/30 bg-amber-50/50 dark:bg-amber-950/20 mb-6">
+          <Card role="alert" className="border-warning-border bg-warning-bg mb-6">
             <CardContent className="pt-6">
               <div className="flex items-start gap-3">
-                <CloudOff className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+                <CloudOff className="w-5 h-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <p className="text-sm font-medium text-amber-800 dark:text-amber-200">{error}</p>
-                  <p className="text-xs text-amber-600 dark:text-amber-400 mt-1">
+                  <p className="text-sm font-medium text-ink">{error}</p>
+                  <p className="text-xs text-warning-text mt-1">
                     Hasil di bawah adalah simulasi. Untuk hasil real, konfigurasi API key dan isi data resume + lowongan.
                   </p>
                 </div>
@@ -521,15 +517,15 @@ export function AtsOptimizer() {
         {isDemo && result && (
           <div
             role="note"
-            className="mb-6 rounded-2xl border-2 border-amber-400/60 bg-amber-50 dark:bg-amber-950/30 p-4 sm:p-5"
+            className="mb-6 rounded-xl border border-warning-border bg-warning-bg p-4 sm:p-5"
           >
             <div className="flex items-start gap-3">
-              <AlertTriangle className="w-5 h-5 text-amber-500 shrink-0 mt-0.5" />
+              <AlertTriangle className="w-5 h-5 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
               <div>
-                <p className="text-sm font-bold text-amber-800 dark:text-amber-200">
+                <p className="text-sm font-semibold text-ink">
                   Ini contoh hasil dengan data lain, bukan skor CV-mu.
                 </p>
-                <p className="text-sm text-amber-700 dark:text-amber-300 mt-0.5">
+                <p className="text-sm text-ink-secondary mt-0.5">
                   Hubungkan Mesin AI untuk skor sesuai lowonganmu.
                 </p>
               </div>
@@ -539,29 +535,29 @@ export function AtsOptimizer() {
 
         {result && (
           <div className="space-y-6">
-            <Card className="border-border/50">
+            <Card>
               <CardHeader>
-                <CardTitle className="flex items-center gap-2 text-lg"><Lightbulb className="w-5 h-5 text-amber-500" />Saran Optimasi</CardTitle>
+                <CardTitle className="flex items-center gap-2 text-lg"><Lightbulb className="w-5 h-5 text-primary" aria-hidden="true" />Saran Optimasi</CardTitle>
               </CardHeader>
               <CardContent>
                 {optimizing ? (
                   <div className="flex flex-col items-center justify-center py-8 space-y-3">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" aria-hidden="true" />
                     <p className="text-sm font-medium text-center">Mengoptimasi CV-mu...</p>
-            <p className="text-xs text-muted-foreground text-center">Memperbaiki copywriting tanpa mengubah data aslimu</p>
+                    <p className="text-xs text-muted-foreground text-center">Memperbaiki copywriting tanpa mengubah data aslimu</p>
                   </div>
                 ) : (
                   <>
                     {optimized && changes.length > 0 ? (
                       <div className="space-y-3">
-                        <div className="flex items-center gap-2 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/20 border border-emerald-100 dark:border-emerald-900/30">
-                          <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                        <div className="flex items-center gap-2 p-3 rounded-xl bg-success-bg border border-success-border">
+                          <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" />
                           <span className="text-sm font-medium">Optimasi selesai. Perubahan yang diterapkan:</span>
                         </div>
                         <div className="space-y-2">
                           {changes.map((change, i) => (
-                            <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-muted/40 border border-border/50">
-                              <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
+                            <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-muted border border-border">
+                              <CheckCircle2 className="w-4 h-4 text-success shrink-0 mt-0.5" aria-hidden="true" />
                               <span className="text-sm">{change}</span>
                             </div>
                           ))}
@@ -573,30 +569,27 @@ export function AtsOptimizer() {
                     ) : (
                       <div className="space-y-3">
                         {result.suggestions.map((suggestion, i) => (
-                          <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/20 border border-amber-100 dark:border-amber-900/30">
-                            <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
+                          <div key={i} className="flex items-start gap-3 p-3 rounded-xl bg-warning-bg border border-warning-border">
+                            <AlertTriangle className="w-4 h-4 text-warning-text shrink-0 mt-0.5" aria-hidden="true" />
                             <span className="text-sm">{suggestion}</span>
                           </div>
                         ))}
                       </div>
                     )}
-                      {hasApiKey && !optimized && (
-                        <div className="mt-4">
-                          <Button onClick={handleOptimize} disabled={optimizing} className="w-full gap-2">
-                            {optimizing ? (
-                              <><Loader2 className="w-4 h-4 animate-spin" /> Mengoptimasi...</>
-                            ) : (
-                              <><TrendingUp className="w-4 h-4" /> Optimasi Resume</>
-                            )}
-                          </Button>
-                        </div>
-                      )}
+                    {hasApiKey && !optimized && (
+                      <div className="mt-4">
+                        <Button onClick={handleOptimize} disabled={optimizing} className="w-full gap-2">
+                          <TrendingUp className="w-4 h-4" aria-hidden="true" />
+                          Optimasi Resume
+                        </Button>
+                      </div>
+                    )}
                   </>
                 )}
               </CardContent>
             </Card>
 
-            <Card className="border-border/50">
+            <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Detail Key Point Matching</CardTitle>
                 <CardDescription>Seberapa baik resumemu mencakup setiap key point yang dibutuhkan</CardDescription>
@@ -604,25 +597,25 @@ export function AtsOptimizer() {
               <CardContent>
                 {optimizing ? (
                   <div className="flex flex-col items-center justify-center py-8 space-y-3">
-                    <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                    <Loader2 className="w-8 h-8 animate-spin text-primary" aria-hidden="true" />
                     <p className="text-sm font-medium text-center">Menganalisis ulang key points...</p>
                   </div>
                 ) : (
                   <div className="space-y-4">
                     {result.keyPoints.map((kp, i) => (
                       <div key={i} className="space-y-1.5">
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-3">
                           <div className="flex items-center gap-2">
-                            {kp.matched ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <XCircle className="w-4 h-4 text-red-500" />}
+                            {kp.matched ? <CheckCircle2 className="w-4 h-4 text-success shrink-0" aria-hidden="true" /> : <XCircle className="w-4 h-4 text-danger shrink-0" aria-hidden="true" />}
                             <span className="text-sm">{kp.text}</span>
                           </div>
-                          <Badge variant={kp.importance === "critical" ? "destructive" : kp.importance === "important" ? "warning" : "secondary"} className="text-[10px] px-1.5 py-0">
+                          <Badge variant={kp.importance === "critical" ? "destructive" : kp.importance === "important" ? "warning" : "secondary"} className="text-[11px] px-1.5 py-0 shrink-0">
                             {kp.importance === "critical" ? "WAJIB" : kp.importance === "important" ? "PENTING" : "NILAI TAMBAH"}
                           </Badge>
                         </div>
                         <div className="flex items-center gap-3">
                           <Progress value={kp.matchScore} variant={getScoreVariant(kp.matchScore)} className="flex-1" />
-                          <span className={cn("text-xs font-medium w-8 text-right", getScoreColor(kp.matchScore))}>{Math.round(kp.matchScore)}%</span>
+                          <span className={cn("text-xs font-semibold w-8 text-right tabular-nums", getScoreColor(kp.matchScore))}>{Math.round(kp.matchScore)}%</span>
                         </div>
                       </div>
                     ))}
@@ -632,23 +625,23 @@ export function AtsOptimizer() {
             </Card>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <Card className="border-border/50">
-                <CardHeader><CardTitle className="flex items-center gap-2 text-sm"><CheckCircle2 className="w-4 h-4 text-emerald-500" />Keywords Terdeteksi</CardTitle></CardHeader>
+              <Card>
+                <CardHeader><CardTitle className="flex items-center gap-2 text-sm"><CheckCircle2 className="w-4 h-4 text-success" aria-hidden="true" />Keywords Terdeteksi</CardTitle></CardHeader>
                 <CardContent>
                   <div className="flex flex-wrap gap-2">
                     {result.matchedKeywords.map((kw) => (
-                      <Badge key={kw} variant="success" className="gap-1"><CheckCircle2 className="w-3 h-3" />{kw}</Badge>
+                      <Badge key={kw} variant="success" className="gap-1"><CheckCircle2 className="w-3 h-3" aria-hidden="true" />{kw}</Badge>
                     ))}
                     {result.matchedKeywords.length === 0 && <span className="text-sm text-muted-foreground">Belum ada keyword terdeteksi</span>}
                   </div>
                 </CardContent>
               </Card>
-              <Card className="border-border/50">
-                <CardHeader><CardTitle className="flex items-center gap-2 text-sm"><XCircle className="w-4 h-4 text-red-500" />Keywords Hilang</CardTitle></CardHeader>
+              <Card>
+                <CardHeader><CardTitle className="flex items-center gap-2 text-sm"><XCircle className="w-4 h-4 text-danger" aria-hidden="true" />Keywords Hilang</CardTitle></CardHeader>
                 <CardContent>
                   <div className="flex flex-wrap gap-2">
                     {result.missingKeywords.map((kw) => (
-                      <Badge key={kw} variant="destructive" className="gap-1"><XCircle className="w-3 h-3" />{kw}</Badge>
+                      <Badge key={kw} variant="destructive" className="gap-1"><XCircle className="w-3 h-3" aria-hidden="true" />{kw}</Badge>
                     ))}
                     {result.missingKeywords.length === 0 && <span className="text-sm text-muted-foreground">Semua keyword tercakup!</span>}
                   </div>

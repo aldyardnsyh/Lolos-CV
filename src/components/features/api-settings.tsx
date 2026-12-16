@@ -2,8 +2,8 @@
 
 import { useState, useEffect, useCallback, useRef } from "react"
 import {
-  Key, Check, Eye, EyeOff, AlertCircle, ExternalLink, Sparkles, Loader2, RefreshCw,
-  ChevronDown, ChevronUp, Wifi, WifiOff, Zap, Coins,
+  Key, Check, Eye, EyeOff, AlertCircle, ExternalLink, Loader2, RefreshCw,
+  ChevronDown, ChevronUp, Wifi, WifiOff, Plug, Coins, SlidersHorizontal,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -28,14 +28,6 @@ const CUSTOM_BASE_URL_PRESETS = [
   { name: "LM Studio (lokal)", url: "http://localhost:1234/v1" },
 ]
 
-const EFFORT_COLORS: Record<ReasoningEffort, string> = {
-  low: "bg-blue-100 text-blue-700 border-blue-200 dark:bg-blue-900/30 dark:text-blue-300 dark:border-blue-800",
-  medium: "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-300 dark:border-emerald-800",
-  high: "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-900/30 dark:text-amber-300 dark:border-amber-800",
-  max: "bg-red-100 text-red-700 border-red-200 dark:bg-red-900/30 dark:text-red-300 dark:border-red-800",
-  xmax: "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-900/30 dark:text-purple-300 dark:border-purple-800",
-}
-
 // Pesan error yang menandakan kunci ditolak (autentikasi gagal), dipakai
 // Mode Mudah untuk memberi saran yang tepat, bukan error teknis mentah.
 const AUTH_ERROR_RE = /401|403|unauthor|forbidden|invalid|api key not valid|permission/i
@@ -49,14 +41,14 @@ type EasyStatus =
 // Blok panduan "Apa ini?" - tampil di Mode Mudah dan Mode Lanjutan, di atas input.
 function GuideBlock() {
   return (
-    <div className="rounded-xl border border-border bg-muted/30 p-4 space-y-3">
-      <p className="text-sm font-semibold">Apa ini?</p>
+    <div className="rounded-xl border border-border bg-muted p-4 space-y-3">
+      <p className="text-sm font-semibold text-ink">Apa ini?</p>
       <p className="text-sm text-muted-foreground">
         Fitur pintar LolosCV (bedah lowongan, tulis konten CV dan surat lamaran) butuh kunci dari layanan AI.
         Kunci ini disimpan hanya di browsermu.
       </p>
       <div className="space-y-1.5">
-        <p className="text-sm font-medium">Belum punya kunci? Paling mudah, gratis, tanpa kartu kredit:</p>
+        <p className="text-sm font-medium text-ink">Belum punya kunci? Paling mudah, gratis, tanpa kartu kredit:</p>
         <ol className="list-decimal list-inside space-y-1 text-sm text-muted-foreground">
           <li>
             Buka{" "}
@@ -64,7 +56,7 @@ function GuideBlock() {
               href="https://aistudio.google.com/app/apikey"
               target="_blank"
               rel="noopener"
-              className="text-primary font-medium underline underline-offset-2 hover:opacity-80"
+              className="text-[#1565C0] font-semibold underline underline-offset-2 hover:text-primary"
             >
               aistudio.google.com
             </a>{" "}
@@ -80,7 +72,7 @@ function GuideBlock() {
           href="https://console.groq.com/keys"
           target="_blank"
           rel="noopener"
-          className="text-primary font-medium underline underline-offset-2 hover:opacity-80"
+          className="text-[#1565C0] font-semibold underline underline-offset-2 hover:text-primary"
         >
           Groq (console.groq.com)
         </a>
@@ -416,31 +408,26 @@ export function ApiSettings() {
   const connecting = easyStatus.kind === "connecting"
 
   return (
-    <section id="api-settings" className="py-24">
-      <div className="container max-w-2xl">
-        <div className="text-center mb-10">
-          <div className="flex justify-center mb-4">
-            <div className="p-4 rounded-2xl bg-primary text-white shadow-xl">
-              <Key className="w-8 h-8" />
-            </div>
+    <section id="api-settings" className="bg-white py-20 md:py-28">
+      <div className="container max-w-3xl">
+        <div className="border-t border-border pt-4 mb-10 max-w-2xl">
+          <div className="flex items-baseline gap-3">
+            <span className="font-display text-sm font-semibold tabular-nums text-[#1565C0]">04</span>
+            <h2 className="font-display text-3xl md:text-4xl font-bold tracking-[-0.02em] text-balance">
+              Mesin AI (opsional)
+            </h2>
           </div>
-          <h2 className="text-3xl md:text-4xl font-bold font-display mb-4">
-            Mesin AI{" "}
-            <span className="text-primary">
-              (opsional)
-            </span>
-          </h2>
-          <p className="text-muted-foreground">
+          <p className="mt-3 max-w-[60ch] text-[17px] leading-relaxed text-ink-secondary">
             Tanpa ini pun CV tetap bisa dibuat: mode demo dan isi manual, gratis.
           </p>
         </div>
 
-        <Card className="border-border/50">
+        <Card>
           <CardHeader>
-            <div className="flex items-start justify-between">
+            <div className="flex items-start justify-between gap-4">
               <div>
                 <CardTitle className="flex items-center gap-2 text-lg">
-                  <Key className="w-5 h-5 text-primary" />
+                  <Key className="w-5 h-5 text-primary" aria-hidden="true" />
                   Koneksi API
                 </CardTitle>
                 <CardDescription>
@@ -454,7 +441,7 @@ export function ApiSettings() {
                 </CardDescription>
               </div>
               {detectedProvider && (
-                <Badge className={cn("text-white", detectedProvider.color)}>{detectedProvider.name}</Badge>
+                <Badge variant="secondary" className="shrink-0">{detectedProvider.name}</Badge>
               )}
             </div>
           </CardHeader>
@@ -463,12 +450,12 @@ export function ApiSettings() {
               <div
                 role="group"
                 aria-label="Pilih mode konfigurasi API"
-                className="relative grid w-full max-w-xs grid-cols-2 gap-1 rounded-xl bg-muted/60 p-1"
+                className="relative grid w-full max-w-xs grid-cols-2 gap-1 rounded-lg border border-border bg-muted p-1"
               >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    "pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-lg bg-card shadow-sm ring-1 ring-border transition-transform duration-300",
+                    "pointer-events-none absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-md bg-white shadow-card ring-1 ring-border transition-transform duration-200",
                     easyMode ? "translate-x-0" : "translate-x-full"
                   )}
                 />
@@ -477,8 +464,8 @@ export function ApiSettings() {
                   onClick={switchToEasy}
                   aria-pressed={easyMode}
                   className={cn(
-                    "relative z-10 rounded-lg px-4 py-2 text-sm font-semibold transition-colors",
-                    easyMode ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                    "relative z-10 rounded-md px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                    easyMode ? "text-ink" : "text-ink-secondary hover:text-ink"
                   )}
                 >
                   Mode Mudah
@@ -488,8 +475,8 @@ export function ApiSettings() {
                   onClick={switchToAdvanced}
                   aria-pressed={!easyMode}
                   className={cn(
-                    "relative z-10 rounded-lg px-4 py-2 text-sm font-semibold transition-colors",
-                    !easyMode ? "text-foreground" : "text-muted-foreground hover:text-foreground"
+                    "relative z-10 rounded-md px-4 py-2 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                    !easyMode ? "text-ink" : "text-ink-secondary hover:text-ink"
                   )}
                 >
                   Mode Lanjutan
@@ -517,7 +504,7 @@ export function ApiSettings() {
                       type="button"
                       onClick={() => setShowKey(!showKey)}
                       aria-label={showKey ? "Sembunyikan kunci" : "Tampilkan kunci"}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -528,17 +515,17 @@ export function ApiSettings() {
                   {connecting ? (
                     <><Loader2 className="w-5 h-5 animate-spin" /> Menyambungkan...</>
                   ) : (
-                    <><Zap className="w-5 h-5" /> Sambungkan</>
+                    <><Plug className="w-5 h-5" aria-hidden="true" /> Sambungkan</>
                   )}
                 </Button>
 
                 {easyStatus.kind === "ok" && (
                   <div
                     role="status"
-                    className="flex items-center gap-2 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800"
+                    className="flex items-center gap-2 p-4 rounded-xl bg-success-bg border border-success-border text-success-text"
                   >
-                    <Check className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <p className="text-sm font-medium text-emerald-800 dark:text-emerald-200">
+                    <Check className="w-5 h-5 shrink-0" aria-hidden="true" />
+                    <p className="text-sm font-medium">
                       Tersambung ke {easyStatus.providerName} ({easyStatus.model})
                     </p>
                   </div>
@@ -546,13 +533,13 @@ export function ApiSettings() {
                 {easyStatus.kind === "error" && (
                   <div
                     role="alert"
-                    className="flex items-start gap-2 p-4 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800"
+                    className="flex items-start gap-2 p-4 rounded-xl bg-danger-bg border border-danger-border text-danger-text"
                   >
-                    <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+                    <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                     <div>
-                      <p className="text-sm font-medium text-red-800 dark:text-red-200">{easyStatus.message}</p>
+                      <p className="text-sm font-medium">{easyStatus.message}</p>
                       {easyStatus.suggestion && (
-                        <p className="text-xs text-red-600 dark:text-red-400 mt-1">{easyStatus.suggestion}</p>
+                        <p className="text-xs mt-1">{easyStatus.suggestion}</p>
                       )}
                     </div>
                   </div>
@@ -570,19 +557,19 @@ export function ApiSettings() {
               <>
             {hasConfig && !showFullConfig ? (
               <div className="space-y-4">
-                <div className="flex items-center gap-4 p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
-                  <div className="p-2 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-600 dark:text-emerald-400">
-                    <Check className="w-5 h-5" />
+                <div className="flex items-center gap-4 p-4 rounded-xl bg-success-bg border border-success-border text-success-text">
+                  <div className="p-2 rounded-lg bg-white border border-success-border">
+                    <Check className="w-5 h-5" aria-hidden="true" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-emerald-800 dark:text-emerald-200">API Key Aktif</p>
-                    <p className="text-xs text-emerald-600 dark:text-emerald-400 truncate">
+                    <p className="text-sm font-semibold">API Key Aktif</p>
+                    <p className="text-xs truncate">
                       {detectedProvider?.name} &middot; {selectedModel || (detectedProvider ? getDefaultModel(detectedProvider.id) : "")} &middot; {(customBaseUrl || detectedProvider?.baseUrl || "").replace(/^https?:\/\//, "")}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
                     <Button variant="outline" size="sm" onClick={handleTestConnection} disabled={testing} title="Tes koneksi ulang" className="gap-1.5">
-                      {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : testResult === true ? <Wifi className="w-4 h-4 text-emerald-500" /> : testResult === false ? <WifiOff className="w-4 h-4 text-red-500" /> : <RefreshCw className="w-4 h-4" />}
+                      {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : testResult === true ? <Wifi className="w-4 h-4 text-success" /> : testResult === false ? <WifiOff className="w-4 h-4 text-danger" /> : <RefreshCw className="w-4 h-4" />}
                       Tes Koneksi
                     </Button>
                     <Button variant="outline" size="sm" onClick={() => setShowFullConfig(true)}>
@@ -607,7 +594,8 @@ export function ApiSettings() {
                   <button
                     type="button"
                     onClick={() => setShowKey(!showKey)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
+                    aria-label={showKey ? "Sembunyikan kunci" : "Tampilkan kunci"}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     {showKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -615,11 +603,11 @@ export function ApiSettings() {
               </div>
 
             {apiKey && !detectedProvider && !ambiguousResult && (
-              <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-                <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+              <div className="flex items-start gap-3 p-4 rounded-xl bg-warning-bg border border-warning-border text-warning-text">
+                <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
-                  <p className="text-xs font-medium text-amber-800 dark:text-amber-200">Provider tidak terdeteksi otomatis</p>
-                  <p className="text-xs text-amber-600 dark:text-amber-400">
+                  <p className="text-xs font-semibold">Provider tidak terdeteksi otomatis</p>
+                  <p className="text-xs mt-0.5">
                     Format API key tidak dikenali, tapi tetap bisa dilanjutkan: pilih provider secara manual pada daftar di bawah,
                     atau gunakan <strong>Custom / Universal</strong> lalu isi Base URL endpoint Anda sendiri (mendukung Ollama, LM Studio,
                     OpenRouter, atau proxy OpenAI-compatible lain).
@@ -629,14 +617,14 @@ export function ApiSettings() {
             )}
 
             {ambiguousResult && (
-              <div className="space-y-3 p-4 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800">
+              <div className="space-y-3 p-4 rounded-xl bg-secondary border border-border text-secondary-foreground">
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-blue-600 dark:text-blue-400 shrink-0 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                   <div>
-                    <p className="text-sm font-medium text-blue-800 dark:text-blue-200">
+                    <p className="text-sm font-semibold">
                       Provider tidak dapat dideteksi secara otomatis
                     </p>
-                    <p className="text-xs text-blue-600 dark:text-blue-400">
+                    <p className="text-xs mt-0.5">
                       API key ini bisa berasal dari beberapa provider, termasuk layanan agregator multi-model
                       (OpenRouter, OpenAgentic, dan sejenisnya) yang menyatukan banyak model dari provider lain.
                       Jika key Anda dari agregator, pilih <strong>Custom / Universal</strong> di bawah, isi Base URL
@@ -650,16 +638,15 @@ export function ApiSettings() {
                       key={p.id}
                       onClick={() => applyProvider(p)}
                       className={cn(
-                        "px-4 py-2 rounded-lg border-2 text-sm font-medium transition-all flex items-center gap-2",
+                        "px-4 py-2 rounded-lg border text-sm font-medium transition-colors flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                         detectedProvider?.id === p.id
-                          ? "border-primary bg-primary text-primary-foreground shadow-md"
-                          : "border-blue-200 dark:border-blue-700 hover:border-blue-400 dark:hover:border-blue-500",
-                        detectedProvider?.id !== p.id && "bg-white dark:bg-blue-950/20 hover:bg-blue-100 dark:hover:bg-blue-900/40"
+                          ? "border-primary bg-primary text-primary-foreground"
+                          : "border-border bg-white text-ink-secondary hover:border-[#90CAF9] hover:text-ink"
                       )}
                     >
-                      <div className={cn("w-2.5 h-2.5 rounded-full", p.color)} />
+                      <div className="w-2.5 h-2.5 rounded-full bg-primary" aria-hidden="true" />
                       {p.name}
-                      {detectedProvider?.id === p.id && <Check className="w-4 h-4" />}
+                      {detectedProvider?.id === p.id && <Check className="w-4 h-4" aria-hidden="true" />}
                     </button>
                   ))}
                 </div>
@@ -668,17 +655,17 @@ export function ApiSettings() {
 
             {(apiKey.trim() || detectedProvider) && (
               <div className="space-y-2">
-                <Label className="text-xs text-muted-foreground">Provider <span className="text-[10px]">(klik untuk ganti)</span></Label>
+                <Label className="text-xs text-muted-foreground">Provider <span className="text-[11px]">(klik untuk ganti)</span></Label>
                 <div className="flex flex-wrap gap-1.5">
                   {PROVIDERS.filter((p) => p.enabled).map((p) => (
                     <button
                       key={p.id}
                       onClick={() => applyProvider(p)}
                       className={cn(
-                        "px-2.5 py-1 rounded-lg border text-xs font-medium transition-all",
+                        "px-2.5 py-1 rounded-md border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         detectedProvider?.id === p.id
-                          ? `${p.color} text-white border-transparent`
-                          : "border-border hover:border-primary/50 text-muted-foreground hover:text-foreground bg-background"
+                          ? "border-primary bg-secondary text-secondary-foreground"
+                          : "border-border hover:border-[#90CAF9] text-ink-secondary hover:text-ink bg-white"
                       )}
                     >
                       {p.name}
@@ -706,10 +693,10 @@ export function ApiSettings() {
                           key={preset.url}
                           onClick={() => setCustomBaseUrl(preset.url)}
                           className={cn(
-                            "px-2.5 py-1 rounded-lg border text-xs font-medium transition-all",
+                            "px-2.5 py-1 rounded-md border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                             customBaseUrl === preset.url
-                              ? "border-primary bg-primary/10 text-primary"
-                              : "border-border text-muted-foreground hover:border-primary/50 hover:text-foreground"
+                              ? "border-primary bg-secondary text-secondary-foreground"
+                              : "border-border text-ink-secondary hover:border-[#90CAF9] hover:text-ink"
                           )}
                         >
                           {preset.name}
@@ -719,9 +706,9 @@ export function ApiSettings() {
                   </div>
                 )}
                 {detectedProvider.id === "custom" && !customBaseUrl.trim() && (
-                  <div className="flex items-start gap-3 p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
-                    <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
-                    <p className="text-xs text-amber-700 dark:text-amber-300">Base URL wajib untuk provider kustom. Contoh: http://localhost:20128/v1</p>
+                  <div className="flex items-start gap-3 p-3 rounded-xl bg-warning-bg border border-warning-border text-warning-text">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <p className="text-xs">Base URL wajib untuk provider kustom. Contoh: http://localhost:20128/v1</p>
                   </div>
                 )}
                 <div className="flex items-center justify-between gap-2 flex-wrap">
@@ -738,11 +725,11 @@ export function ApiSettings() {
                       {liveModels ? `${shownModels.length} Live` : "Muat Live"}
                     </Button>
                     <div className="flex items-center gap-2 text-xs">
-                      <Badge variant="success" className="text-[10px] px-1.5 py-0 gap-1">
-                        <Sparkles className="w-2.5 h-2.5" /> {freeCount} Free
+                      <Badge variant="success" className="px-1.5 py-0 gap-1">
+                        {freeCount} Free
                       </Badge>
-                      <Badge variant="default" className="text-[10px] px-1.5 py-0 gap-1">
-                        <Coins className="w-2.5 h-2.5" /> {paidCount} Paid
+                      <Badge variant="outline" className="px-1.5 py-0 gap-1">
+                        <Coins className="w-2.5 h-2.5" aria-hidden="true" /> {paidCount} Paid
                       </Badge>
                     </div>
                   </div>
@@ -755,9 +742,9 @@ export function ApiSettings() {
                 )}
 
                 {modelsError && (
-                  <div role="alert" className="flex items-start gap-3 p-3 rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800">
-                    <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
-                    <p className="text-xs text-red-700 dark:text-red-300">Gagal memuat model: {modelsError}</p>
+                  <div role="alert" className="flex items-start gap-3 p-3 rounded-xl bg-danger-bg border border-danger-border text-danger-text">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+                    <p className="text-xs">Gagal memuat model: {modelsError}</p>
                   </div>
                 )}
 
@@ -773,27 +760,21 @@ export function ApiSettings() {
                       key={model.id}
                       onClick={() => setSelectedModel(model.id)}
                       className={cn(
-                        "p-4 rounded-xl border-2 text-left transition-all duration-200 relative",
+                        "p-4 rounded-xl border text-left transition-colors duration-150 relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                         selectedModel === model.id
-                          ? "border-primary bg-primary/5"
-                          : "border-border hover:border-primary/50"
+                          ? "border-primary bg-secondary"
+                          : "border-border bg-white hover:border-[#90CAF9]"
                       )}
                     >
                       <div className="flex items-center gap-2 mb-1">
-                        <Sparkles className={cn("w-4 h-4", selectedModel === model.id ? "text-primary" : "text-muted-foreground")} />
-                        <span className="font-semibold text-sm">{model.name}</span>
+                        <span className="font-semibold text-sm text-ink">{model.name}</span>
                       </div>
                       <p className="text-xs text-muted-foreground">{model.description}</p>
                       <div className="flex items-center gap-1.5 mt-2">
-                        <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{detectedProvider.name}</Badge>
+                        <Badge variant="outline" className="px-1.5 py-0">{detectedProvider.name}</Badge>
                         <Badge
-                          variant={model.free ? "success" : "default"}
-                          className={cn(
-                            "text-[10px] px-1.5 py-0",
-                            model.free
-                              ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
-                              : "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300"
-                          )}
+                          variant={model.free ? "success" : "warning"}
+                          className="px-1.5 py-0"
                         >
                           {model.free ? "Free" : "Paid"}
                         </Badge>
@@ -807,7 +788,7 @@ export function ApiSettings() {
             {effortOptions.length > 0 && (
               <div className="space-y-2">
                 <Label className="flex items-center gap-2">
-                  <Zap className="w-4 h-4 text-primary" />
+                  <SlidersHorizontal className="w-4 h-4 text-primary" aria-hidden="true" />
                   Reasoning Effort
                 </Label>
                 <p className="text-xs text-muted-foreground">
@@ -819,10 +800,10 @@ export function ApiSettings() {
                       key={effort}
                       onClick={() => setSelectedEffort(effort)}
                       className={cn(
-                        "px-3 py-1.5 rounded-lg border-2 text-xs font-medium transition-all",
+                        "px-3 py-1.5 rounded-lg border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         selectedEffort === effort
-                          ? EFFORT_COLORS[effort]
-                          : "border-border hover:border-primary/50 text-muted-foreground"
+                          ? "border-primary bg-secondary text-secondary-foreground"
+                          : "border-border bg-white hover:border-[#90CAF9] text-ink-secondary"
                       )}
                     >
                       {EFFORT_LABELS[effort]}
@@ -840,14 +821,14 @@ export function ApiSettings() {
               {detectedProvider && (
                 <>
                   <Button variant="outline" onClick={handleTestConnection} disabled={testing || savingTesting} className="gap-2" title={canTest ? "Tes koneksi ke provider" : isCustom ? "Pilih model dulu" : "Isi API key dulu"}>
-                    {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : testResult === true ? <Wifi className="w-4 h-4 text-emerald-600" /> : testResult === false ? <WifiOff className="w-4 h-4 text-red-600" /> : <RefreshCw className="w-4 h-4" />}
+                    {testing ? <Loader2 className="w-4 h-4 animate-spin" /> : testResult === true ? <Wifi className="w-4 h-4 text-success" /> : testResult === false ? <WifiOff className="w-4 h-4 text-danger" /> : <RefreshCw className="w-4 h-4" />}
                     {testing ? "Menguji..." : "Tes Koneksi"}
                   </Button>
                   {testResult === true && (
-                    <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">Koneksi berhasil, siap disimpan</span>
+                    <span className="text-xs font-medium text-success">Koneksi berhasil, siap disimpan</span>
                   )}
                   {testResult === false && (
-                    <span className="text-xs font-medium text-red-600 dark:text-red-400">Koneksi gagal - periksa API Key, Base URL, atau model</span>
+                    <span className="text-xs font-medium text-danger">Koneksi gagal - periksa API Key, Base URL, atau model</span>
                   )}
                 </>
               )}
@@ -869,10 +850,12 @@ export function ApiSettings() {
 
             <div className="border-t border-border pt-4">
               <button
+                type="button"
                 onClick={() => setShowAdvanced(!showAdvanced)}
-                className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+                aria-expanded={showAdvanced}
+                className="flex items-center gap-2 text-sm text-ink-secondary hover:text-ink transition-colors rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               >
-                {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                {showAdvanced ? <ChevronUp className="w-4 h-4" aria-hidden="true" /> : <ChevronDown className="w-4 h-4" aria-hidden="true" />}
                 Advanced Settings
               </button>
 
@@ -897,11 +880,11 @@ export function ApiSettings() {
                           href={p.docsUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="flex items-center gap-2 p-2 rounded-lg border border-border hover:bg-accent transition-colors text-xs"
+                          className="flex items-center gap-2 p-2 rounded-lg border border-border bg-white hover:bg-muted transition-colors text-xs text-ink-secondary hover:text-ink"
                         >
-                          <div className={cn("w-2 h-2 rounded-full", p.color)} />
+                          <div className="w-2 h-2 rounded-full bg-[#2196F3]" aria-hidden="true" />
                           <span>{p.name}</span>
-                          <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" />
+                          <ExternalLink className="w-3 h-3 ml-auto text-muted-foreground" aria-hidden="true" />
                         </a>
                       ))}
                     </div>
