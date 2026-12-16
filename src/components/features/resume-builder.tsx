@@ -7,7 +7,7 @@ import {
   ChevronDown, ChevronUp, User, Users, Briefcase, GraduationCap, Wrench,
   Globe, Award, Languages, CheckCircle2, AlertCircle, Upload, FilePlus2,
   EyeOff, RotateCcw, ArrowUp, ArrowDown, AlertTriangle, Heart, X, Lightbulb,
-  LayoutTemplate, Type, ALargeSmall, FlaskConical, Save, FolderOpen,
+  LayoutTemplate, Type, ALargeSmall, FlaskConical, Save, FolderOpen, Info,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -798,16 +798,72 @@ export function ResumeBuilder() {
 
   // T10b: progress pengisian CV dari 8 kategori (ringkasan, pengalaman,
   // organisasi, proyek, pendidikan, riset, skills, penghargaan/sertifikasi).
-  const filledSections = [
-    resume.summary.trim().length > 0,
-    resume.experiences.length > 0,
-    (resume.organizations ?? []).length > 0,
-    resume.projects.length > 0,
-    resume.education.length > 0,
-    (resume.research ?? []).length > 0,
-    getDisplaySkillGroups(resume).length > 0,
-    getDisplayAwards(resume).length > 0 || (resume.certifications ?? []).length > 0,
-  ].filter(Boolean).length
+  const sectionProgress: { id: ResumeSectionId; label: string; filled: boolean }[] = [
+    { id: "summary", label: getSectionLabel("summary", resumeLang), filled: resume.summary.trim().length > 0 },
+    { id: "experiences", label: getSectionLabel("experiences", resumeLang), filled: resume.experiences.length > 0 },
+    { id: "organizations", label: getSectionLabel("organizations", resumeLang), filled: (resume.organizations ?? []).length > 0 },
+    { id: "projects", label: getSectionLabel("projects", resumeLang), filled: resume.projects.length > 0 },
+    { id: "education", label: getSectionLabel("education", resumeLang), filled: resume.education.length > 0 },
+    { id: "research", label: getSectionLabel("research", resumeLang), filled: (resume.research ?? []).length > 0 },
+    { id: "skills", label: getSectionLabel("skills", resumeLang), filled: getDisplaySkillGroups(resume).length > 0 },
+    { id: "awards", label: getSectionLabel("awards", resumeLang), filled: getDisplayAwards(resume).length > 0 || (resume.certifications ?? []).length > 0 },
+  ]
+  const filledSections = sectionProgress.filter((s) => s.filled).length
+  const unfilledSections = sectionProgress.filter((s) => !s.filled)
+
+  const renderProgressChip = (align: "left" | "right") => (
+    <div className="relative inline-flex group">
+      <button
+        type="button"
+        className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium text-ink-secondary hover:border-primary/40 hover:text-ink transition-colors cursor-help focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        aria-label={
+          unfilledSections.length > 0
+            ? `${filledSections} dari 8 bagian terisi. Belum terisi: ${unfilledSections.map((s) => s.label).join(", ")}`
+            : "Semua 8 bagian CV sudah terisi"
+        }
+      >
+        <span>{filledSections}/8 bagian terisi</span>
+        <Info className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" aria-hidden="true" />
+      </button>
+      <div
+        role="tooltip"
+        className={cn(
+          "pointer-events-none opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity duration-150",
+          "absolute top-full mt-2 z-40 w-64 rounded-xl border border-border bg-white p-3.5 shadow-lift text-left",
+          align === "right" ? "right-0" : "left-0",
+        )}
+      >
+        {unfilledSections.length > 0 ? (
+          <>
+            <p className="text-xs font-semibold text-ink">
+              Belum terisi ({unfilledSections.length}):
+            </p>
+            <ul className="mt-1.5 space-y-1">
+              {unfilledSections.map((s) => (
+                <li key={s.id} className="flex items-center justify-between gap-2 text-xs text-ink-secondary">
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-muted-foreground/50 shrink-0" aria-hidden="true" />
+                    {s.label}
+                  </span>
+                  {hiddenSections.includes(s.id) && (
+                    <span className="text-[10px] text-muted-foreground">(disembunyikan)</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 pt-2 border-t border-border/70 text-[11px] leading-snug text-muted-foreground">
+              Tidak wajib diisi semua. Bagian yang memang tidak relevan boleh dibiarkan kosong.
+            </p>
+          </>
+        ) : (
+          <p className="text-xs font-medium text-success-text flex items-center gap-1.5">
+            <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+            Semua 8 bagian CV sudah terisi lengkap.
+          </p>
+        )}
+      </div>
+    </div>
+  )
 
   const handleGenerateSample = async () => {
     if (generatingSample) return
@@ -1596,9 +1652,7 @@ export function ResumeBuilder() {
                 <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                 Tersimpan otomatis di browser ini
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium text-ink-secondary">
-                {filledSections}/8 bagian terisi
-              </span>
+              {renderProgressChip("left")}
             </div>
             <div className="sticky top-16 z-30 -mx-1 px-2 py-2 bg-white rounded-xl border border-border shadow-card">
             <div className="flex items-center gap-2 flex-wrap">
@@ -3453,9 +3507,7 @@ export function ResumeBuilder() {
                   <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />
                   Tersimpan otomatis di browser ini
                 </span>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-muted px-3 py-1.5 text-xs font-medium text-ink-secondary">
-                  {filledSections}/8 bagian terisi
-                </span>
+                {renderProgressChip("right")}
               </div>
               <Card className="border-border bg-secondary">
                 <CardHeader>
