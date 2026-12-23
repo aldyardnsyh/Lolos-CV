@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Archivo, Source_Sans_3 } from "next/font/google"
 import { SITE_URL } from "@/lib/site"
-import { getSeoPage } from "@/lib/seo/pages"
+import { DEFAULT_OG_IMAGE, getSeoPage } from "@/lib/seo/pages"
 import "./globals.css"
 
 const LANDING = getSeoPage("/")
@@ -35,6 +35,12 @@ const siteGraphJsonLd = {
         width: 192,
         height: 192,
       },
+      image: {
+        "@type": "ImageObject",
+        url: DEFAULT_OG_IMAGE.url,
+        width: DEFAULT_OG_IMAGE.width,
+        height: DEFAULT_OG_IMAGE.height,
+      },
       description:
         "Pembuat CV ATS-friendly dari PogungSoftwareHouseTeam. Susun CV, cek kecocokan kata kunci, dan unduh PDF tanpa watermark.",
     },
@@ -45,6 +51,12 @@ const siteGraphJsonLd = {
       alternateName: "LolosCV ATS",
       url: SITE_URL,
       inLanguage: "id-ID",
+      image: {
+        "@type": "ImageObject",
+        url: DEFAULT_OG_IMAGE.url,
+        width: DEFAULT_OG_IMAGE.width,
+        height: DEFAULT_OG_IMAGE.height,
+      },
       publisher: { "@id": `${SITE_URL}/#organization` },
     },
   ],

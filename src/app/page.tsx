@@ -5,7 +5,7 @@ import { Hero } from "@/components/features/hero"
 import { Features } from "@/components/features/features"
 import { HowItWorks, HOW_IT_WORKS_STEPS } from "@/components/features/how-it-works"
 import { SITE_URL } from "@/lib/site"
-import { buildPageMetadata, getSeoPage } from "@/lib/seo/pages"
+import { buildPageMetadata, DEFAULT_OG_IMAGE, getSeoPage } from "@/lib/seo/pages"
 import dynamic from "next/dynamic"
 import { cn } from "@/lib/utils"
 
@@ -26,7 +26,18 @@ const homeJsonLd = {
       isAccessibleForFree: true,
       inLanguage: ["id", "en"],
       description: LANDING.description,
-      image: `${SITE_URL}/opengraph-image`,
+      image: {
+        "@type": "ImageObject",
+        url: DEFAULT_OG_IMAGE.url,
+        width: DEFAULT_OG_IMAGE.width,
+        height: DEFAULT_OG_IMAGE.height,
+      },
+      screenshot: {
+        "@type": "ImageObject",
+        url: DEFAULT_OG_IMAGE.url,
+        width: DEFAULT_OG_IMAGE.width,
+        height: DEFAULT_OG_IMAGE.height,
+      },
       featureList: [
         "4 template CV satu kolom ramah ATS (ATS Classic, ATS + Foto, Creative, Modern Minimal)",
         "Analisis persyaratan dari link lowongan LinkedIn, JobStreet, dan Glints",

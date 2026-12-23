@@ -4,6 +4,13 @@ import { SITE_URL } from "@/lib/site"
 // Registry halaman SEO: satu sumber untuk sitemap, metadata, dan internal link.
 // lastmod statis/manual (bukan new Date()) agar sitemap stabil antar build.
 // Aturan copy: tanpa em dash, semua Bahasa Indonesia.
+export const DEFAULT_OG_IMAGE = {
+  url: `${SITE_URL}/og-image.jpg`,
+  width: 1200,
+  height: 630,
+  type: "image/jpeg",
+  alt: "LolosCV: Buat CV ATS gratis sesuai lowongan, tempel link lowongan, cek skor dan kata kunci, unduh PDF tanpa watermark.",
+} as const
 export interface SeoPageEntry {
   slug: string
   title: string
@@ -114,7 +121,6 @@ export function getSeoPage(slug: string): SeoPageEntry {
 }
 
 const ROUTES_WITH_CUSTOM_OG = new Set([
-  "/",
   "/contoh-cv-ats",
   "/template-cv-ats",
   "/cv-ats-friendly",
@@ -140,10 +146,11 @@ export function buildPageMetadata(
     ? undefined
     : [
         {
-          url: `${SITE_URL}/opengraph-image`,
-          width: 1200,
-          height: 630,
-          alt: `${fullTitle} - Pembuat CV ATS-Friendly Gratis`,
+          url: DEFAULT_OG_IMAGE.url,
+          width: DEFAULT_OG_IMAGE.width,
+          height: DEFAULT_OG_IMAGE.height,
+          type: DEFAULT_OG_IMAGE.type,
+          alt: DEFAULT_OG_IMAGE.alt,
         },
       ]
 
@@ -179,7 +186,18 @@ export function buildPageMetadata(
       card: "summary_large_image",
       title: fullTitle,
       description: page.description,
-      ...(fallbackOgImages ? { images: [`${SITE_URL}/opengraph-image`] } : {}),
+      ...(fallbackOgImages
+        ? {
+            images: [
+              {
+                url: DEFAULT_OG_IMAGE.url,
+                width: DEFAULT_OG_IMAGE.width,
+                height: DEFAULT_OG_IMAGE.height,
+                alt: DEFAULT_OG_IMAGE.alt,
+              },
+            ],
+          }
+        : {}),
     },
   }
 }
